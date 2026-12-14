@@ -19,7 +19,7 @@ import { MatIconModule } from '@angular/material/icon';
 
   <a class="p-card action" routerLink="/portal/apply">
     <span class="ico">
-      <mat-icon>edit_document</mat-icon>
+      <mat-icon>edit_note</mat-icon>
     </span>
     <h3>Start an application</h3>
     <p>Complete the seven steps, from personal details to course selection.</p>

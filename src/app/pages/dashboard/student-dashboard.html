@@ -1,0 +1,92 @@
+<header class="workspace-heading dashboard-banner">
+  <div>
+    <h1>{{ profile()?.name ? 'Welcome, ' + profile()?.name : 'Student dashboard' }}</h1>
+    <p>{{ profile()?.programme || 'Track your registration, classes and academic progress.' }}</p>
+  </div>
+  <a class="work-button secondary" routerLink="/dashboard/student/registration">{{ registered() ? 'View registration' : 'Annual registration' }}</a>
+</header>
+<div class="dashboard-shortcuts" aria-label="Student services">
+  <a routerLink="/dashboard/student/registration"><mat-icon>assignment</mat-icon><span>Registration and fees<small>{{ registered() ? 'Registration complete' : 'Check clearance and registration status' }}</small></span></a>
+  @if (registered()) {
+    <a routerLink="/dashboard/student/timetables"><mat-icon>calendar_month</mat-icon><span>Timetables<small>Teaching and examinations</small></span></a>
+    <a routerLink="/dashboard/student/academics"><mat-icon>calculate</mat-icon><span>Results and GPA<small>Review grades and calculate GPA</small></span></a>
+  }
+</div>
+@if (registered() === false) {
+  <p class="work-panel">Complete annual registration to unlock subjects, marks and your academic record.</p>
+}
+@if (registered() === true) {
+@if (errors().length) { <p class="work-alert" role="alert">Could not load {{ errors().join(', ') }}. Refresh to try again.</p> }
+@if (standing()?.enrolled === false) {
+  <p class="work-panel">A student record has not been linked to this account. Contact the college if you have already confirmed admission.</p>
+}
+
+<section class="work-metrics" aria-label="Academic summary">
+  <div class="work-metric"><span><mat-icon>menu_book</mat-icon>Registered subjects</span><strong>{{ subjects()?.length ?? '—' }}</strong></div>
+  <div class="work-metric"><span><mat-icon>schedule</mat-icon>Current credit load</span><strong>{{ creditLoad() ?? '—' }}</strong></div>
+  <div class="work-metric"><span><mat-icon>assignment_turned_in</mat-icon>Published results</span><strong>{{ results()?.length ?? '—' }}</strong></div>
+  <div class="work-metric"><span><mat-icon>school</mat-icon>Cumulative GPA</span><strong>{{ standing()?.enrolled && results()?.length ? (standing()?.cumulativeGpa | number:'1.2-2') : '—' }}</strong></div>
+</section>
+
+<div class="work-columns">
+  <div class="work-stack">
+    <section class="work-panel flush">
+      <div class="work-panel-head"><h2>Registered subjects</h2></div>
+      <div class="work-table-wrap"><table class="work-table">
+        <thead><tr><th scope="col">Code</th><th scope="col">Subject</th><th scope="col">Credits</th></tr></thead>
+        <tbody>
+          @for (subject of subjects() ?? []; track subject.id) {
+            <tr><td>{{ subject.code || '—' }}</td><th scope="row">{{ subject.name }}</th><td>{{ subject.credits }}</td></tr>
+          } @empty {
+            <tr><td colspan="3">{{ subjects() ? 'No subjects are registered for this term.' : 'Subject data is unavailable.' }}</td></tr>
+          }
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="work-panel flush">
+      <div class="work-panel-head"><h2>Latest results</h2><a routerLink="/dashboard/student/academics">Full academic record →</a></div>
+      <div class="work-table-wrap"><table class="work-table">
+        <thead><tr><th scope="col">Subject</th><th scope="col">Academic year</th><th scope="col">Grade</th><th scope="col">Score</th></tr></thead>
+        <tbody>
+          @for (result of results()?.slice(0, 5) ?? []; track result.id) {
+            <tr><th scope="row">{{ result.subjectName }}<small>{{ result.subjectCode }}</small></th><td>{{ result.academicYear }}</td>
+              <td>{{ result.grade || '—' }}</td><td>{{ result.finalScore | number:'1.0-2' }}%</td></tr>
+          } @empty { <tr><td colspan="4">{{ results() ? 'No grades have been published.' : 'Result data is unavailable.' }}</td></tr> }
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <aside class="work-stack">
+    @if (standing(); as profile) {
+      @if (profile.enrolled) {
+        <section class="work-panel">
+          <h2>Enrollment</h2>
+          <dl class="detail-grid single">
+            <div><dt>Registration number</dt><dd>{{ profile.registrationNumber || '—' }}</dd></div>
+            <div><dt>Programme</dt><dd>{{ profile.programme || '—' }}</dd></div>
+            <div><dt>Year of study</dt><dd>{{ profile.year }}</dd></div>
+            <div><dt>Semester</dt><dd>{{ profile.semester }}</dd></div>
+          </dl>
+        </section>
+      }
+    }
+    <section class="work-panel">
+      <h2>Accommodation</h2>
+      @if (room()?.room) {
+        <dl class="detail-grid"><div><dt>Room</dt><dd>{{ room()?.room }}</dd></div><div><dt>Bed</dt><dd>{{ room()?.bed }}</dd></div></dl>
+      } @else { <p class="work-muted">{{ room() ? 'No room assigned for this academic year.' : 'Room information unavailable.' }}</p> }
+    </section>
+    <section class="work-panel">
+      <h2>Student resources</h2>
+      <div class="work-link-stack">
+        <a routerLink="/dashboard/student/academics">Results by year and semester <span>→</span></a>
+        <a routerLink="/portal/announcements">College announcements <span>→</span></a>
+        <a routerLink="/contact">Contact student support <span>→</span></a>
+      </div>
+    </section>
+  </aside>
+</div>
+
+}

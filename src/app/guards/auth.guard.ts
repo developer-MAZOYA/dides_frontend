@@ -10,63 +10,31 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
-export const roleGuard: CanActivateFn = (route, state) => {
+export const roleGuard: CanActivateFn = route => {
   const store = inject(SessionStore);
   const router = inject(Router);
-  const allowed = (route.data['roles'] as string[] | undefined) ?? [];
-
   if (!store.isLoggedIn()) return router.createUrlTree(['/login']);
 
-  // ✅ Debug: Print what the guard sees
-  console.log('[roleGuard] User roles:', store.roles(), '| Allowed:', allowed, '| URL:', state.url);
-
-  // If no roles are specified, allow anyone logged in
-  if (allowed.length === 0) return true;
-
-  // Check if the user has ANY of the required roles
-  const hasRole = store.roles().some(r => allowed.includes(r)) || allowed.includes(store.role());
-  
-  if (hasRole) return true;
-
-  // If they don't have the role, send them to their home page
-  const home = homePathFor(store.role());
-  
-  // ✅ Prevent infinite loop: if they're already at home, let them stay
-  if (state.url === home || state.url.startsWith(home)) {
-    return true;
-  }
-  
-  return router.createUrlTree([home]);
+  const allowed = (route.data['roles'] as string[] | undefined) ?? [];
+  return !allowed.length || [store.role(), ...store.roles()].some(role => allowed.includes(role))
+    ? true
+    : router.createUrlTree([homePathFor(store.role())]);
 };
 
-export const dashboardGuard: CanActivateFn = (route, state) => {
+export const dashboardGuard: CanActivateFn = () => {
   const store = inject(SessionStore);
   const router = inject(Router);
-
-  if (!store.isLoggedIn()) return router.createUrlTree(['/login']);
-  
-  const home = homePathFor(store.role());
-  // If we're already at home, let the request pass to the next route
-  if (state.url === home || state.url.startsWith(home)) {
-    return true;
-  }
-  
-  return router.createUrlTree([home]);
+  return router.createUrlTree([store.isLoggedIn() ? homePathFor(store.role()) : '/login']);
 };
 
 export const permissionGuard: CanActivateFn = (route, state) => {
   const store = inject(SessionStore);
   const router = inject(Router);
-  
   if (!store.isLoggedIn()) return router.createUrlTree(['/login']);
 
   const required = (route.data['permissions'] as string[]) ?? [];
-  if (required.length === 0) return true;
-
-  const hasPermission = required.some(p => store.can(p));
-  if (hasPermission) return true;
-
   const home = homePathFor(store.role());
-  if (state.url === home) return true;
-  return router.createUrlTree([home]);
+  const allowed = (!route.data['staffOnly'] || store.role() !== 'STUDENT')
+    && (!required.length || required.some(permission => store.can(permission)));
+  return allowed ? true : router.createUrlTree([state.url.split('?')[0] === home ? '/portal' : home]);
 };

@@ -1,21 +1,25 @@
-// import { ComponentFixture, TestBed } from '@angular/core/testing';
-// import { Contact } from './contact';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ContactComponent } from './contact';
 
-// describe('Contact', () => {
-//   let component: Contact;
-//   let fixture: ComponentFixture<Contact>;
+describe('ContactComponent', () => {
+  let component: ContactComponent;
+  let fixture: ComponentFixture<ContactComponent>;
 
-//   beforeEach(async () => {
-//     await TestBed.configureTestingModule({
-//       imports: [Contact],
-//     }).compileComponents();
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      imports: [ContactComponent],
+    }).compileComponents();
 
-//     fixture = TestBed.createComponent(Contact);
-//     component = fixture.componentInstance;
-//     await fixture.whenStable();
-//   });
+    fixture = TestBed.createComponent(ContactComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
 
-//   it('should create', () => {
-//     expect(component).toBeTruthy();
-//   });
-// });
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});

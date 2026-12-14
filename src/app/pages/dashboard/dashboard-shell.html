@@ -1,0 +1,48 @@
+<div class="workspace-shell" [class.menu-open]="menuOpen()" (keydown.escape)="menuOpen.set(false)">
+  <a class="skip-link" href="#workspace-content">Skip to content</a>
+  @if (menuOpen()) {
+    <button type="button" class="nav-scrim" aria-label="Close navigation" (click)="menuOpen.set(false)"></button>
+  }
+  <aside class="workspace-nav" id="workspace-navigation">
+    <a class="workspace-brand" [routerLink]="home()" (click)="menuOpen.set(false)">
+      <img src="/dides.png" alt="" width="42" height="42">
+      <span><strong>DIDES</strong><small>{{ roleTitle() }} workspace</small></span>
+    </a>
+    <button type="button" class="menu-toggle work-button secondary" (click)="menuOpen.set(false)">Close menu</button>
+    <nav aria-label="Dashboard">
+      <a [routerLink]="home()" routerLinkActive="current" ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{exact: true}" (click)="menuOpen.set(false)">
+        <mat-icon aria-hidden="true">space_dashboard</mat-icon><span>Overview</span>
+      </a>
+      @for (group of groups(); track group.label) {
+        <details class="navigation-group" routerLinkActive="active-group" #active="routerLinkActive"
+          [open]="active.isActive">
+          <summary>
+            <mat-icon aria-hidden="true">{{ group.icon }}</mat-icon>
+            <span>{{ group.label }}</span>
+            <mat-icon class="navigation-chevron" aria-hidden="true">expand_more</mat-icon>
+          </summary>
+          <div class="navigation-links">
+            @for (item of group.links; track item.url) {
+              <a [routerLink]="item.url" routerLinkActive="current" ariaCurrentWhenActive="page"
+                (click)="menuOpen.set(false)">{{ item.label }}</a>
+            }
+          </div>
+        </details>
+      }
+    </nav>
+    <a class="back-site" routerLink="/"><mat-icon aria-hidden="true">public</mat-icon> College website</a>
+  </aside>
+  <div class="workspace-body">
+    <header class="workspace-bar">
+      <button type="button" class="menu-toggle work-button secondary" aria-controls="workspace-navigation"
+        [attr.aria-expanded]="menuOpen()" (click)="menuOpen.update(open => !open)"><mat-icon>menu</mat-icon> Menu</button>
+      <div class="workspace-identity">
+        <span class="workspace-avatar" aria-hidden="true">{{ auth.displayName().slice(0, 1).toUpperCase() }}</span>
+        <span><strong>{{ auth.displayName() }}</strong><small>{{ roleTitle() }}</small></span>
+      </div>
+      <button class="work-button secondary" type="button" (click)="auth.logout()"><mat-icon>logout</mat-icon> Sign out</button>
+    </header>
+    <main class="workspace-main" id="workspace-content" tabindex="-1"><router-outlet /></main>
+  </div>
+</div>

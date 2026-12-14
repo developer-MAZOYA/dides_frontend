@@ -1,0 +1,72 @@
+<header class="workspace-heading">
+  <div><h1>Academic grading</h1><p>Record assessment marks and finalize subject results for a student.</p></div>
+  <a class="work-button secondary" routerLink="/dashboard/admin/subjects">Curriculum setup</a>
+</header>
+@if (error()) { <p class="work-alert" role="alert">{{ error() }}</p> }
+@if (notice()) { <p class="work-success" role="status">{{ notice() }}</p> }
+<div class="work-stack">
+  <section class="work-panel">
+    <h2>Student and subject</h2>
+    <div class="work-fields">
+      <label>Find by registration number<input type="search" [ngModel]="registrationQuery()"
+        (ngModelChange)="registrationQuery.set($event)" placeholder="Enter all or part of the number"></label>
+      <label>Registration number<select [ngModel]="studentId()" (ngModelChange)="selectStudent($event)" [disabled]="busy()">
+        <option value="">Select a student</option>
+        @for (student of matchingStudents(); track student.id) { <option [value]="student.id">{{ student.registrationNumber }}</option> }
+      </select></label>
+      <label>Subject<select [ngModel]="subjectId()" (ngModelChange)="selectSubject($event)" [disabled]="!studentId() || busy()">
+        <option value="">Select a subject</option>
+        @for (subject of subjects(); track subject.id) { <option [value]="subject.id">{{ subject.code }} · {{ subject.name }}</option> }
+      </select></label>
+    </div>
+  </section>
+
+  <div class="work-columns">
+    <form class="work-panel work-stack" (ngSubmit)="saveScore()">
+      <h2>Record assessment score</h2>
+      <div class="work-fields">
+        <label>Assessment<select name="assessment" [ngModel]="assessmentId()" (ngModelChange)="selectAssessment($event)" [disabled]="!subjectId() || busy()">
+          <option value="">Choose an assessment</option>
+          @for (assessment of assessments(); track assessment.id) {
+            <option [value]="assessment.id">{{ assessment.name }}{{ assessment.dateGiven ? ' · ' + assessment.dateGiven : '' }}</option>
+          }
+        </select></label>
+        <label>Score<input name="score" type="number" min="0" step="any" [max]="selectedAssessment()?.maxScore || 0" [(ngModel)]="score" [disabled]="!selectedAssessment() || busy()"></label>
+      </div>
+      <div><button type="submit" class="work-button" [disabled]="!selectedAssessment() || score === null || busy()">Save score</button></div>
+    </form>
+
+    <form class="work-panel work-stack" (ngSubmit)="finalizeGrade()">
+      <h2>Finalize subject grade</h2>
+      <div class="work-fields">
+        <label>Academic year start year<input name="year" type="number" required min="1900" [(ngModel)]="year" (ngModelChange)="result.set(null)" [disabled]="busy()"></label>
+        <label>Semester<select name="semester" [(ngModel)]="semester" (ngModelChange)="result.set(null)" [disabled]="busy()">
+          <option [ngValue]="1">Semester 1</option><option [ngValue]="2">Semester 2</option>
+        </select></label>
+      </div>
+      <div class="work-actions">
+        <button type="submit" class="work-button" [disabled]="!subjectId() || busy()">Calculate and save</button>
+        <button type="button" class="work-button secondary" [disabled]="!subjectId() || busy()" (click)="loadFinalResult()">Load saved result</button>
+      </div>
+      @if (result(); as grade) {
+        <dl class="detail-grid">
+          <div><dt>Final score</dt><dd>{{ grade.finalScore | number:'1.0-2' }}%</dd></div>
+          <div><dt>Grade</dt><dd>{{ grade.grade }}</dd></div>
+          <div><dt>Grade points</dt><dd>{{ grade.gradePoint }}</dd></div>
+          @if (grade.progressionStatus) { <div><dt>Progression outcome</dt><dd>{{ grade.progressionStatus.replaceAll('_', ' ').toLowerCase() }}</dd></div> }
+          @if (grade.courseworkPercent != null) { <div><dt>Coursework</dt><dd>{{ grade.courseworkPercent | number:'1.0-2' }}%</dd></div> }
+          @if (grade.examinationPercent != null) { <div><dt>Final exam</dt><dd>{{ grade.examinationPercent | number:'1.0-2' }}%</dd></div> }
+          @if (grade.supplementaryPercent != null) { <div><dt>Supplementary</dt><dd>{{ grade.supplementaryPercent | number:'1.0-2' }}%</dd></div> }
+        </dl>
+      }
+    </form>
+  </div>
+</div>
+
+@if (result()?.progressionStatus === 'SUPPLEMENTARY_REQUIRED') {
+  <form class="work-panel work-stack" #supplementaryForm="ngForm" (ngSubmit)="saveSupplementary()">
+    <h2>Record supplementary exam</h2>
+    <div class="work-fields"><label>Supplementary score (%)<input type="number" required min="0" max="100" step="any" name="supplementaryMark" [(ngModel)]="supplementaryMark"></label></div>
+    <div><button class="work-button" [disabled]="supplementaryForm.invalid || busy()">Save supplementary result</button></div>
+  </form>
+}

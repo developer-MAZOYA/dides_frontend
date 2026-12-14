@@ -1,21 +1,25 @@
-// import { ComponentFixture, TestBed } from '@angular/core/testing';
-// import { Programmes } from './programmes';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ProgrammesComponent } from './programmes';
 
-// describe('Programmes', () => {
-//   let component: Programmes;
-//   let fixture: ComponentFixture<Programmes>;
+describe('ProgrammesComponent', () => {
+  let component: ProgrammesComponent;
+  let fixture: ComponentFixture<ProgrammesComponent>;
 
-//   beforeEach(async () => {
-//     await TestBed.configureTestingModule({
-//       imports: [Programmes],
-//     }).compileComponents();
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      imports: [ProgrammesComponent],
+    }).compileComponents();
 
-//     fixture = TestBed.createComponent(Programmes);
-//     component = fixture.componentInstance;
-//     await fixture.whenStable();
-//   });
+    fixture = TestBed.createComponent(ProgrammesComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
 
-//   it('should create', () => {
-//     expect(component).toBeTruthy();
-//   });
-// });
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});

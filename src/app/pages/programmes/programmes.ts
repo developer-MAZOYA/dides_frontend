@@ -1,42 +1,36 @@
 import { Component } from '@angular/core';
-
-interface Programme {
-  department: string;
-  levels: string[];
-  description: string;
-}
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-programmes',
-  template: `
-    <section class="container">
-      <h1>Programmes</h1>
-
-      @for (p of programmes; track p.department) {
-        <article class="programme">
-          <h2>{{ p.department }}</h2>
-          <p>{{ p.description }}</p>
-          <ul>
-            @for (level of p.levels; track level) {
-              <li>{{ level }}</li>
-            }
-          </ul>
-        </article>
-      }
-    </section>
-  `,
+  imports: [RouterLink],
+  templateUrl: './programmes.html',
+  styleUrl: './programmes.scss',
 })
 export class ProgrammesComponent {
-  programmes: Programme[] = [
+  readonly levels = ['Basic Technician Certificate', 'Technician Certificate', 'Ordinary Diploma'];
+  readonly unavailableImages = new Set<string>();
+  readonly programmes = [
     {
+      id: 'community-development',
       department: 'Community Development',
+      qualifications: this.levels,
       description: 'Training for community development practice at certificate and diploma level.',
-      levels: ['Basic Technician Certificate', 'Technician Certificate', 'Ordinary Diploma'],
+      image: 'https://dides.ac.tz/wp-content/uploads/2023/10/d4866cbf509bef5e.jpg',
     },
     {
+      id: 'agriculture-production',
       department: 'Agriculture Production',
+      qualifications: this.levels,
       description: 'Practical agricultural training combining classroom, laboratory and field work.',
-      levels: ['Basic Technician Certificate', 'Technician Certificate', 'Ordinary Diploma'],
+      image: 'https://dides.ac.tz/wp-content/uploads/2023/10/AG.jpg',
+    },
+    {
+      id: 'short-courses',
+      department: 'Short Courses',
+      description: 'Entrepreneurship and other professional training for government and private sector workers.',
+      image: 'https://dides.ac.tz/wp-content/uploads/2023/10/featured-course.jpg',
+      qualifications: ['Professional training'],
     },
   ];
 }

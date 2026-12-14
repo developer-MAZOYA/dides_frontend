@@ -1,15 +1,8 @@
-<div class="ticker">
-  <span class="badge">NEWS</span>
-  <span class="date">{{ news[0].date }}</span>
-  <span class="text">{{ news[0].title }}</span>
-</div>
-
 <app-hero />
 
 <section class="intro container">
   <div>
-    <span class="section-tag">Welcome to DIDES</span>
-    <h2>Building skills for <span>public service</span> and community development</h2>
+      <h2>Building skills for <span>public service</span> and community development</h2>
     <p>
       The Dodoma Institute of Development and Entrepreneurship Studies is registered by NACTVET with
       accreditation status. We are located at Nzuguni Ward, about 2 kilometres from the Dodoma Bus Terminal.
@@ -31,8 +24,7 @@
 
 <section class="band">
   <div class="container">
-    <span class="section-tag">Our Programmes</span>
-    <h2 class="section-title">Courses we <span>offer</span></h2>
+      <h2 class="section-title">Courses we <span>offer</span></h2>
     <p class="section-sub">Certificate and diploma training designed for practical work in communities and farms.</p>
 
     <div class="carousel">
@@ -43,7 +35,7 @@
             <span class="level">{{ p.level }}</span>
             <h3>{{ p.title }}</h3>
             <p>{{ p.description }}</p>
-            <a routerLink="/programmes">View programme →</a>
+            <a routerLink="/programmes" [fragment]="p.id">View programme <mat-icon>arrow_forward</mat-icon></a>
           </div>
         </article>
       }
@@ -52,14 +44,13 @@
 </section>
 
 <section class="container">
-  <span class="section-tag">Why DIDES</span>
   <h2 class="section-title">What makes us <span>different</span></h2>
   <p class="section-sub">Training that combines theory, practice, and entrepreneurship.</p>
 
   <div class="features">
     @for (f of features; track f.title) {
       <div class="feature">
-        <span class="icon">{{ f.icon }}</span>
+        <span class="icon"><mat-icon>{{ f.icon }}</mat-icon></span>
         <h3>{{ f.title }}</h3>
         <p>{{ f.text }}</p>
       </div>
@@ -68,8 +59,7 @@
 </section>
 <section class="band">
   <div class="container">
-    <span class="section-tag">College Moments</span>
-    <h2 class="section-title">Life at <span>DIDES</span></h2>
+      <h2 class="section-title">Life at <span>DIDES</span></h2>
     <p class="section-sub">Graduations, staff and students celebrating their achievements.</p>
 
    <div class="gallery">
@@ -84,8 +74,7 @@
 </section>
 <section class="band">
   <div class="container">
-    <span class="section-tag">Latest News</span>
-    <h2 class="section-title">Announcements</h2>
+      <h2 class="section-title">Announcements</h2>
 
     <div class="news-grid">
       @for (n of news; track n.link) {

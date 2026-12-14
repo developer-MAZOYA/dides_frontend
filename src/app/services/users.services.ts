@@ -62,6 +62,22 @@ export class UsersService {
     );
   }
 
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${BACKEND}/admin/users/${encodeURIComponent(id)}`);
+  }
+
+  permissionCatalog(): Observable<string[]> {
+    return this.http.get<string[]>(`${BACKEND}/admin/permissions`);
+  }
+
+  updatePermissions(id: string, permissions: string[]): Observable<AppUser> {
+    return this.http.put(
+      `${BACKEND}/admin/users/${encodeURIComponent(id)}/permissions`,
+      { permissions },
+      { responseType: 'text' },
+    ).pipe(map(raw => normalise(parseSafe(raw) as Record<string, unknown>)));
+  }
+
   /** PUT /admin/users/{id}/role. Requires ROLE_MANAGE. */
   updateRole(id: number | string, role: string): Observable<AppUser> {
     return this.http.put(

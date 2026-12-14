@@ -1,0 +1,140 @@
+<a class="work-back" routerLink="/dashboard/admissions">← All applications</a>
+
+@if (loading()) {
+  <p class="work-panel" role="status">Loading application…</p>
+}
+@if (error()) {
+  <p class="work-alert" role="alert">{{ error() }}</p>
+}
+@if (notice()) {
+  <p class="work-success" role="status">{{ notice() }}</p>
+}
+
+@if (application(); as record) {
+  <header class="workspace-heading">
+    <div><h1>{{ name(record) }}</h1><p>{{ record.applicationNumber || 'Application ' + reference() }}</p></div>
+    <span class="work-status" [attr.data-status]="state(record)">{{ state(record) | titlecase }}</span>
+  </header>
+
+  <div class="review-layout">
+    <div class="work-stack">
+      <section class="work-panel">
+        <h2>Supporting documents</h2>
+        <div class="work-actions">
+          @for (type of record.attachmentTypes ?? []; track type) {
+            <button class="work-button secondary" type="button" (click)="downloadAttachment(type)">Download {{ type === 'BIRTH' ? 'birth certificate' : type + ' certificate' }}</button>
+          } @empty { <p>No documents attached.</p> }
+        </div>
+      </section>
+      @for (section of sections(); track section.title) {
+        <section class="work-panel">
+          <h2>{{ section.title }}</h2>
+          @if (section.fields; as fields) {
+            <dl class="detail-grid">
+              @for (field of fields; track field.label) {
+                <div><dt>{{ field.label }}</dt><dd>{{ field.value || '—' }}</dd></div>
+              }
+            </dl>
+          } @else {
+            <p class="work-muted">{{ section.empty || 'No details supplied.' }}</p>
+          }
+        </section>
+      }
+
+      <section class="work-panel">
+        <h2>Education background</h2>
+        @for (education of record.educationBackgrounds ?? []; track $index) {
+          <article class="review-entry">
+            <h3>{{ education.qualificationType || education.examinationType || 'Qualification' }} · {{ education.examinationYear || education.toYear || 'Year unavailable' }}</h3>
+            <dl class="detail-grid">
+              <div><dt>{{ education.qualificationType?.startsWith('NTA') ? 'Awarding institution' : 'School' }}</dt><dd>{{ education.schoolName || '—' }}</dd></div>
+              <div><dt>Country</dt><dd>{{ education.country || '—' }}</dd></div>
+              <div><dt>{{ education.qualificationType?.startsWith('NTA') ? 'NACTVET registration number' : 'Examination number' }}</dt><dd>{{ education.indexNumber || '—' }}</dd></div>
+              <div><dt>Years attended</dt><dd>{{ education.fromYear || '—' }} to {{ education.toYear || '—' }}</dd></div>
+              <div><dt>{{ education.qualificationType === 'QT' ? 'Result' : 'Division / average grade' }}</dt><dd>{{ education.division || education.averageGrade || '—' }}</dd></div>
+              <div><dt>Points</dt><dd>{{ education.points || '—' }}</dd></div>
+              @if (education.verificationStatus) {
+                <div><dt>Verification status</dt><dd>{{ education.verificationStatus.split('_').join(' ') | titlecase }}</dd></div>
+              }
+            </dl>
+            @if (subjects(education.subjectResults); as grades) {
+              @if (grades.length) {
+                <ul class="work-tag-list" aria-label="Subject grades">
+                  @for (grade of grades; track $index) { <li>{{ grade.subject }} <strong>{{ grade.grade }}</strong></li> }
+                </ul>
+              }
+            }
+          </article>
+        } @empty { <p class="work-muted">No qualifications supplied.</p> }
+      </section>
+
+      <section class="work-panel">
+        <h2>Programme choices</h2>
+        <ol class="programme-choices">
+          @for (choice of programmes(record); track $index) {
+            <li><strong>{{ choice.course?.courseName || 'Programme unavailable' }}</strong>
+              @if (choice.course?.courseType) { <small>{{ choice.course?.courseType | titlecase }}</small> }
+            </li>
+          } @empty { <li class="work-muted">No programmes selected.</li> }
+        </ol>
+      </section>
+    </div>
+
+    <aside class="work-stack review-sidebar">
+      <section class="work-panel">
+        <h2>Application record</h2>
+        <dl class="detail-grid single">
+          <div><dt>Created</dt><dd>{{ (record.createdAt | date:'d MMM y, HH:mm') || '—' }}</dd></div>
+          <div><dt>Submitted</dt><dd>{{ (record.submittedAt | date:'d MMM y, HH:mm') || '—' }}</dd></div>
+          <div><dt>Terms accepted</dt><dd>{{ yesNo(record.agreeTermsOfDides) }}</dd></div>
+          @if (record.currentStep && state(record) === 'DRAFT') {
+            <div><dt>Last step saved</dt><dd>{{ record.currentStep.split('_').join(' ') | titlecase }}</dd></div>
+          }
+          @if (record.decisionAt) {
+            <div><dt>Decision recorded</dt><dd>{{ record.decisionAt | date:'d MMM y, HH:mm' }}</dd></div>
+          }
+          @if (record.decisionBy) { <div><dt>Reviewed by</dt><dd>{{ record.decisionBy }}</dd></div> }
+          @if (record.decisionReason) { <div><dt>Decision reason</dt><dd>{{ record.decisionReason }}</dd></div> }
+          @if (record.confirmedAt) { <div><dt>Confirmed</dt><dd>{{ record.confirmedAt | date:'d MMM y, HH:mm' }}</dd></div> }
+          @if (record.registrationNumber) { <div><dt>Registration number</dt><dd>{{ record.registrationNumber }}</dd></div> }
+        </dl>
+      </section>
+
+      @if (canResend()) {
+        <section class="work-panel work-stack">
+          <h2>Confirmation email</h2>
+          <p>Resend the offer and confirmation code to <strong>{{ record.personalInfo?.email }}</strong>.</p>
+          <div class="work-actions">
+            <button class="work-button secondary" type="button" (click)="resendApprovalEmail()" [disabled]="resending()">
+              {{ resending() ? 'Sending…' : 'Resend admission email' }}
+            </button>
+          </div>
+        </section>
+      }
+
+      @if (canDecide()) {
+        <section class="work-panel">
+          <h2>Application decision</h2>
+          @if (decision(); as action) {
+            <form class="work-stack" (ngSubmit)="saveDecision()">
+              <label class="work-field">Decision reason {{ action === 'reject' ? '(required)' : '(optional)' }}
+                <textarea name="decisionReason" rows="4" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)" [disabled]="saving()"></textarea>
+              </label>
+              <div class="work-actions">
+                <button class="work-button" [class.danger]="action === 'reject'" type="submit" [disabled]="saving() || (action === 'reject' && !reason().trim())">
+                  {{ saving() ? 'Saving…' : action === 'reject' ? 'Confirm rejection' : 'Confirm approval' }}
+                </button>
+                <button class="work-button secondary" type="button" (click)="cancelDecision()" [disabled]="saving()">Cancel</button>
+              </div>
+            </form>
+          } @else {
+            <div class="work-actions">
+              <button class="work-button" type="button" (click)="beginDecision('approve')">Approve</button>
+              <button class="work-button secondary" type="button" (click)="beginDecision('reject')">Reject</button>
+            </div>
+          }
+        </section>
+      }
+    </aside>
+  </div>
+}

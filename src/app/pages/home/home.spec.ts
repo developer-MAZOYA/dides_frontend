@@ -1,21 +1,25 @@
-// import { ComponentFixture, TestBed } from '@angular/core/testing';
-// import { Home } from './home';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HomeComponent } from './home';
 
-// describe('Home', () => {
-//   let component: Home;
-//   let fixture: ComponentFixture<Home>;
+describe('HomeComponent', () => {
+  let component: HomeComponent;
+  let fixture: ComponentFixture<HomeComponent>;
 
-//   beforeEach(async () => {
-//     await TestBed.configureTestingModule({
-//       imports: [Home],
-//     }).compileComponents();
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      imports: [HomeComponent],
+    }).compileComponents();
 
-//     fixture = TestBed.createComponent(Home);
-//     component = fixture.componentInstance;
-//     await fixture.whenStable();
-//   });
+    fixture = TestBed.createComponent(HomeComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
 
-//   it('should create', () => {
-//     expect(component).toBeTruthy();
-//   });
-// });
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});

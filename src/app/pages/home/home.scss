@@ -63,13 +63,14 @@
 }
 
 .band {
-  background: var(--sky);
+  background: var(--pale);
 
   .container { padding-top: 3.5rem; }
 }
 
 .carousel {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 1.5rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -124,8 +125,8 @@
   background: #fff;
   border-radius: 16px;
   padding: 1.8rem 1.5rem;
-  text-align: center;
-  border-top: 4px solid var(--mid);
+  text-align: left;
+  border: 1px solid var(--work-line);
 
   .icon {
     display: inline-flex;
@@ -145,7 +146,7 @@
 
 .news-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 1.5rem;
   margin-top: 2rem;
 }
@@ -195,7 +196,7 @@
   .intro { grid-template-columns: 1fr; gap: 2rem; }
 }
 .band {
-  background: var(--sky);
+  background: var(--pale);
 
   .container { padding-top: 3.5rem; }
 

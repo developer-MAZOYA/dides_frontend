@@ -4,14 +4,16 @@
 // Learn more about theming and how to use it for your application's
 // custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
+@use './workspace';
+@use 'material-icons/iconfont/filled.css';
 
 html {
   height: 100%;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: mat.$magenta-palette,
+        tertiary: mat.$cyan-palette,
       ),
       typography: Roboto,
       density: 0,
@@ -41,14 +43,14 @@ body {
   --sky: #cdeaf8;
   --light: #9fd8f0;
   --mid: #7fc3e6;
-  --deep: #2a6f9e;
-  --navy: #163d5c;
-  --purple: #b13fc8;
+  --deep: var(--brand-blue-text);
+  --navy: var(--brand-navy);
+  --purple: var(--brand-purple);
   --gold: #f0c05a;
   --text: #1d3b52;
-  --muted: #5a7a90;
-  --shadow-sm: 0 4px 14px rgba(42, 111, 158, 0.1);
-  --shadow-md: 0 10px 28px rgba(42, 111, 158, 0.16);
+  --muted: var(--work-soft);
+  --shadow-sm: 0 4px 14px rgba(23, 22, 74, 0.08);
+  --shadow-md: 0 10px 28px rgba(23, 22, 74, 0.12);
   --radius: 16px;
 }
 
@@ -70,7 +72,7 @@ body {
     Roboto,
     sans-serif;
   color: var(--text);
-  background: var(--pale);
+  background: #fff;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 }
@@ -164,7 +166,7 @@ h3 {
 }
 
 .btn-primary {
-  background: var(--purple);
+  background: var(--brand-purple-dark);
   color: #fff;
 }
 .btn-gold {
@@ -212,3 +214,21 @@ h3 {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 1.25rem;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+.btn mat-icon, .work-button mat-icon, a mat-icon, .contact mat-icon, .contact-grid h2 mat-icon, .work-metric mat-icon {
+  font-size: 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  vertical-align: -.2em;
+}
+.contact-grid { margin-top: 2rem; }
+.contact-grid h2 mat-icon, .work-metric mat-icon { color: var(--deep); }
+.contact-grid a { overflow-wrap: anywhere; }

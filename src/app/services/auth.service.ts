@@ -16,6 +16,7 @@ export class AuthService {
   readonly role = this.store.role;
   readonly roles = this.store.roles;
   readonly username = this.store.username;
+  readonly displayName = this.store.displayName;
   readonly isLoggedIn = this.store.isLoggedIn;
 
   can(permission: string): boolean {
@@ -35,6 +36,7 @@ export class AuthService {
         const session: Session = {
           token: res.token,
           username: body.email,
+          displayName: res.displayName,
           roles,
           role: primaryRole(roles),
           permissions: res.permissions ?? [],

@@ -1,0 +1,105 @@
+<header class="workspace-heading">
+  <div><h1>Programme directory</h1><p>Browse programme availability and the subjects offered in each year and semester.</p></div>
+  @if (auth.can('COURSE_CREATE')) {
+    <button class="work-button" type="button" (click)="edit()" [disabled]="saving()">Add programme</button>
+  }
+</header>
+@if (error()) { <p class="work-alert" role="alert">{{ error() }}</p> }
+@if (notice()) { <p class="work-success" role="status">{{ notice() }}</p> }
+
+@if (editing()) {
+  <form class="work-panel work-stack" (ngSubmit)="save()">
+    <h2>Programme details</h2>
+    <div class="work-fields">
+      <label>Programme name<input required maxlength="180" name="courseName" [(ngModel)]="courseForm.courseName"></label>
+      <label>Head of Department<input name="headOfDepartment" maxlength="180" [(ngModel)]="courseForm.headOfDepartment" placeholder="Full name"></label>
+      <label>Qualification type<select name="courseType" [(ngModel)]="courseForm.courseType">
+        @for (type of types; track type) { <option [value]="type">{{ typeLabels[type] }}</option> }
+        @if (!types.includes(courseForm.courseType)) { <option [value]="courseForm.courseType">{{ courseForm.courseType }}</option> }
+      </select></label>
+      @if (courseForm.courseType === 'VETA') {
+        <label>Course length<select name="nature" [(ngModel)]="courseForm.natureOfCourse">
+          <option value="">Select length</option><option value="Long">Long</option><option value="Short">Short</option>
+        </select></label>
+      }
+    </div>
+    <div class="work-actions">
+      <label><input type="checkbox" name="active" [(ngModel)]="courseForm.active"> Open for applications</label>
+      <label><input type="checkbox" name="free" [(ngModel)]="courseForm.isFree"> Free programme</label>
+    </div>
+    <div class="work-actions">
+      <button class="work-button" type="submit" [disabled]="saving() || !courseForm.courseName.trim()">{{ saving() ? 'Saving…' : 'Save programme' }}</button>
+      <button class="work-button secondary" type="button" [disabled]="saving()" (click)="editing.set(false)">Cancel</button>
+    </div>
+  </form>
+}
+
+<div class="work-columns">
+  <section class="work-panel flush">
+    <div class="work-toolbar">
+      <label>Find a programme<input type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Programme name"></label>
+      <label>Type<select [ngModel]="category()" (ngModelChange)="category.set($event)">
+        <option value="">All types</option>
+        @for (category of categories(); track category) { <option [value]="category">{{ category | titlecase }}</option> }
+      </select></label>
+      <label>Availability<select [ngModel]="visibility()" (ngModelChange)="visibility.set($event)">
+        <option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
+      </select></label>
+    </div>
+    <div class="work-table-wrap">
+      <table class="work-table">
+        <thead><tr><th scope="col">Programme</th><th scope="col">Type</th><th scope="col">Availability</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          @for (course of filtered(); track course.id) {
+            <tr>
+              <th scope="row"><button class="work-link" type="button" [attr.aria-pressed]="selected()?.id === course.id" (click)="select(course)">{{ course.name }}</button></th>
+              <td>{{ course.type ? (course.type | titlecase) : '—' }}</td>
+              <td><span class="work-status" [attr.data-status]="course.active ? 'CONFIRMED' : 'DRAFT'">{{ course.active ? 'Active' : 'Inactive' }}</span></td>
+              <td>
+                <button class="work-button secondary" type="button" [matMenuTriggerFor]="programmeActions"
+                  [attr.aria-label]="'Actions for ' + course.name" [disabled]="saving()">Actions ▾</button>
+                <mat-menu #programmeActions="matMenu">
+                  <button mat-menu-item (click)="select(course)">View curriculum</button>
+                  @if (auth.can('COURSE_UPDATE')) { <button mat-menu-item (click)="edit(course)">Edit programme</button> }
+                  @if (auth.can('COURSE_CREATE')) {
+                    <a mat-menu-item routerLink="/dashboard/admin/subjects" [queryParams]="{ programme: course.id }">Manage subjects</a>
+                  }
+                  @if (auth.can('COURSE_DELETE') && !course.active) {
+                    <button mat-menu-item (click)="delete(course)">Delete unused programme</button>
+                  }
+                </mat-menu>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4">{{ loading() ? 'Loading programmes…' : 'No programmes match.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="work-panel">
+    @if (selected(); as course) {
+      <h2>{{ course.name }}</h2>
+      <p class="work-muted">{{ course.type ? (course.type | titlecase) : 'Programme' }} @if (course.nature) { · {{ course.nature }} } @if (course.free) { · Free }</p>
+      <div class="work-actions">
+        @if (auth.can('COURSE_CREATE')) { <a class="work-button secondary" routerLink="/dashboard/admin/subjects" [queryParams]="{ programme: course.id }">Manage subjects</a> }
+      </div>
+      @if (auth.can('COURSE_CREATE')) {
+        <p><a routerLink="/dashboard/admin/grades" [queryParams]="{ programme: course.id }">Record student scores</a></p>
+      }
+      <p><strong>Head of Department</strong> · {{ course.headOfDepartment || 'Unassigned' }}</p>
+      <h3>Curriculum</h3>
+      @if (subjectError()) { <p class="work-alert" role="alert">{{ subjectError() }}</p> }
+      <div class="work-rows">
+        @for (subject of subjects(); track subject.id) {
+          <div><span><strong>{{ subject.name }}</strong><small>{{ subject.code }} · Year {{ subject.yearOfStudy }} · Semester {{ subject.semester }}</small></span><span>{{ subject.credits }} credits</span></div>
+        } @empty {
+          @if (!subjectError()) { <p class="work-muted">{{ subjectLoading() ? 'Loading subjects…' : 'No subjects are attached to this programme.' }}</p> }
+        }
+      </div>
+    } @else {
+      <h2>Curriculum</h2><p class="work-muted">Choose a programme to see its subjects.</p>
+    }
+  </section>
+</div>

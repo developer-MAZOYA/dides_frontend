@@ -1,6 +1,10 @@
+import { annualRegistrationGuard } from './guards/annual-registration.guard';
 import { Routes } from '@angular/router';
 import { authGuard, dashboardGuard, permissionGuard, roleGuard } from './guards/auth.guard';
 import { PublicLayoutComponent } from './layouts/public-layout';
+
+const admissionsAccess = { permissions: ['ADMISSION_READ'], staffOnly: true };
+const loadOperations = () => import('./pages/dashboard/operations-dashboard').then(m => m.OperationsDashboardComponent);
 
 export const routes: Routes = [
   // ============== PUBLIC ==============
@@ -42,11 +46,66 @@ export const routes: Routes = [
         title: 'My Dashboard | DIDES',
       },
       {
-        path: 'student/academics',
+        path: 'student/registration',
         canActivate: [roleGuard],
+        data: { roles: ['STUDENT'] },
+        loadComponent: () => import('./pages/dashboard/annual-registration').then(m => m.AnnualRegistrationComponent),
+        title: 'Annual Student Registration | DIDES',
+      },
+      {
+        path: 'admin/registration-finance',
+        canActivate: [permissionGuard],
+        data: { permissions: ['FINANCE_VIEW'], finance: true },
+        loadComponent: () => import('./pages/dashboard/annual-registration').then(m => m.AnnualRegistrationComponent),
+        title: 'Registration Finance | DIDES',
+      },
+      {
+        path: 'student/academics',
+        canActivate: [roleGuard, annualRegistrationGuard],
         data: { roles: ['STUDENT'] },
         loadComponent: () => import('./pages/dashboard/student-academics').then(m => m.StudentAcademicsComponent),
         title: 'My Academic Record | DIDES',
+      },
+
+      {
+        path: 'academic-office', canActivate: [permissionGuard],
+        data: { permissions: ['ACADEMIC_MANAGE'], department: 'academic' },
+        loadComponent: () => import('./pages/dashboard/department-workspace').then(m => m.DepartmentWorkspace),
+        title: 'Academic Office | DIDES',
+      },
+      {
+        path: 'academic-documents', canActivate: [permissionGuard],
+        data: { permissions: ['ACADEMIC_MANAGE'] },
+        loadComponent: () => import('./pages/dashboard/academic-documents').then(m => m.AcademicDocumentsComponent),
+        title: 'Academic Documents | DIDES',
+      },
+      {
+        path: 'lecturer', canActivate: [permissionGuard],
+        data: { permissions: ['SCORE_ASSIGNED'], department: 'lecturer' },
+        loadComponent: () => import('./pages/dashboard/department-workspace').then(m => m.DepartmentWorkspace),
+        title: 'Lecturer Workspace | DIDES',
+      },
+      {
+        path: 'accommodation', canActivate: [permissionGuard],
+        data: { permissions: ['ACCOMMODATION_MANAGE'], department: 'accommodation' },
+        loadComponent: () => import('./pages/dashboard/department-workspace').then(m => m.DepartmentWorkspace),
+        title: 'Accommodation | DIDES',
+      },
+      {
+        path: 'student/short-courses', canActivate: [roleGuard, annualRegistrationGuard],
+        data: { roles: ['STUDENT'] },
+        loadComponent: () => import('./pages/dashboard/short-courses').then(m => m.ShortCoursesComponent),
+      },
+      {
+        path: 'short-course-enrolments', canActivate: [permissionGuard],
+        data: { permissions: ['ACADEMIC_MANAGE'], staff: true },
+        loadComponent: () => import('./pages/dashboard/short-courses').then(m => m.ShortCoursesComponent),
+      },
+      {
+        path: 'student/timetables', canActivate: [roleGuard, annualRegistrationGuard],
+        data: { roles: ['STUDENT'], department: 'timetables' },
+        loadComponent: () => import('./pages/dashboard/department-workspace').then(m => m.DepartmentWorkspace),
+        title: 'Timetables | DIDES',
       },
 
       // ---------------- ADMIN ROUTES ----------------
@@ -61,19 +120,51 @@ export const routes: Routes = [
       {
         path: 'admin/grades',
         canActivate: [permissionGuard],
-        data: { permissions: ['COURSE_CREATE'] },
+        data: { permissions: ['ACADEMIC_MANAGE'] },
         loadComponent: () => import('./pages/dashboard/enter-grades').then(m => m.EnterGradesComponent),
         title: 'Enter Grades | DIDES',
       },
       {
         path: 'admin',
         canActivate: [roleGuard],
-        data: { roles: ['ADMIN', 'DIRECTOR'] },
-        loadComponent: () => import('./pages/dashboard/admin-dashboard').then(m => m.AdminDashboardComponent),
+        data: { roles: ['ADMIN'] },
+        loadComponent: loadOperations,
         title: 'Admin Dashboard | DIDES',
       },
 
+      { path: 'director', canActivate: [roleGuard], data: { roles: ['DIRECTOR'] }, loadComponent: loadOperations, title: 'Director Dashboard | DIDES' },
+      { path: 'admissions-office', canActivate: [roleGuard], data: { roles: ['ADMISSIONUSER'] }, loadComponent: loadOperations, title: 'Admissions Dashboard | DIDES' },
+      { path: 'staff', canActivate: [roleGuard], data: { roles: ['STAFF'] }, loadComponent: loadOperations, title: 'Staff Dashboard | DIDES' },
+      {
+        path: 'programmes',
+        canActivate: [permissionGuard],
+        data: { permissions: ['COURSE_READ'], staffOnly: true },
+        loadComponent: () => import('./pages/dashboard/programme-directory').then(m => m.ProgrammeDirectoryComponent),
+        title: 'Programme Directory | DIDES',
+      },
+      {
+        path: 'students',
+        canActivate: [permissionGuard],
+        data: { permissions: ['STUDENT_READ'] },
+        loadComponent: () => import('./pages/dashboard/student-directory').then(m => m.StudentDirectoryComponent),
+        title: 'Student Directory | DIDES',
+      },
+      {
+        path: 'admissions/:id',
+        canActivate: [permissionGuard],
+        data: admissionsAccess,
+        loadComponent: () => import('./pages/dashboard/admission-review').then(m => m.AdmissionReviewComponent),
+        title: 'Application Preview | DIDES',
+      },
+
       // ---------------- SHARED STAFF ROUTES ----------------
+      {
+        path: 'activity',
+        canActivate: [permissionGuard],
+        data: { permissions: ['AUDIT_VIEW'] },
+        loadComponent: () => import('./pages/dashboard/activity-log').then(m => m.ActivityLogComponent),
+        title: 'Activity Log | DIDES',
+      },
       {
         path: 'users',
         canActivate: [permissionGuard],
@@ -84,7 +175,7 @@ export const routes: Routes = [
       {
         path: 'admissions',
         canActivate: [permissionGuard],
-        data: { permissions: ['ADMISSION_READ'] },
+        data: admissionsAccess,
         loadComponent: () => import('./pages/dashboard/admissions-list').then(m => m.AdmissionsListComponent),
         title: 'Admissions | DIDES',
       },

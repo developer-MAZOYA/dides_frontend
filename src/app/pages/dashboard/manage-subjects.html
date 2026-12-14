@@ -1,0 +1,86 @@
+<header class="workspace-heading">
+  <div><h1>Curriculum setup</h1><p>Add subjects and define their assessments by programme, year and semester.</p></div>
+  <a class="work-button secondary" routerLink="/dashboard/programmes">Programme directory</a>
+</header>
+@if (error()) { <p class="work-alert" role="alert">{{ error() }}</p> }
+@if (notice()) { <p class="work-success" role="status">{{ notice() }}</p> }
+<div class="work-stack">
+  <section class="work-panel flush">
+    <div class="work-toolbar">
+      <label>Programme<select [ngModel]="programmeId()" (ngModelChange)="selectProgramme($event)" [disabled]="saving()">
+        <option value="">Choose a programme</option>
+        @for (course of courses(); track course.id) { <option [value]="course.id">{{ course.name }}</option> }
+      </select></label>
+    </div>
+    <div class="work-table-wrap"><table class="work-table">
+      <thead><tr><th scope="col">Subject</th><th scope="col">Code</th><th scope="col">Credits</th><th scope="col">Year</th><th scope="col">Semester</th></tr></thead>
+      <tbody>
+        @for (subject of subjects(); track subject.id) {
+          <tr><th scope="row"><button type="button" class="work-link" (click)="selectSubject(subject)" [attr.aria-pressed]="selectedSubject()?.id === subject.id" [disabled]="saving()">{{ subject.name }}</button></th>
+            <td>{{ subject.code }}</td><td>{{ subject.credits }}</td><td>{{ subject.yearOfStudy }}</td><td>{{ subject.semester }}</td></tr>
+        } @empty {
+          <tr><td colspan="5">{{ loading() ? 'Loading subjects…' : programmeId() ? 'No subjects found for this programme.' : 'Select a programme to view its subjects.' }}</td></tr>
+        }
+      </tbody>
+    </table></div>
+  </section>
+  @if (programmeId()) {
+    <div class="work-columns">
+      <form class="work-panel work-stack" (ngSubmit)="addSubject()">
+        <h2>{{ editingSubject ? 'Edit subject' : 'Add subject' }}</h2>
+        <div class="work-fields">
+          <label>Subject name<input name="name" required maxlength="180" [(ngModel)]="newSubject.name"></label>
+          <label>Subject code<input name="code" required maxlength="30" [(ngModel)]="newSubject.code"></label>
+          <label>Credits<input name="credits" required type="number" min="1" [(ngModel)]="newSubject.credits"></label>
+          <label>Year of study<select name="yearOfStudy" [(ngModel)]="newSubject.yearOfStudy">
+            <option [ngValue]="1">Year 1</option><option [ngValue]="2">Year 2</option><option [ngValue]="3">Year 3</option><option [ngValue]="4">Year 4</option>
+          </select></label>
+          <label>Semester<select name="semester" [(ngModel)]="newSubject.semester">
+            <option [ngValue]="1">Semester 1</option><option [ngValue]="2">Semester 2</option>
+          </select></label>
+        </div>
+        <div><button class="work-button" type="submit" [disabled]="saving() || !newSubject.name.trim() || !newSubject.code.trim()">{{ editingSubject ? 'Save changes' : 'Save subject' }}</button>
+          @if (editingSubject) { <button class="work-button secondary" type="button" (click)="resetSubject()" [disabled]="saving()">Cancel edit</button> }
+        </div>
+      </form>
+      <section class="work-panel">
+        @if (selectedSubject(); as subject) {
+          <h2>{{ subject.name }} assessments</h2>
+          @if (auth.can('COURSE_UPDATE')) {
+            <button class="work-button secondary" type="button" (click)="editSubject(subject)" [disabled]="saving()">Edit subject</button>
+          }
+          @if (auth.can('COURSE_DELETE')) {
+            <button class="work-button secondary" type="button" (click)="deleteSubject(subject)" [disabled]="saving()">Remove subject</button>
+          }
+          <div class="work-rows">
+            @for (assessment of assessments(); track assessment.id) {
+              <div><span><strong>{{ assessment.name }}</strong><small>{{ assessment.type }} · {{ assessment.weight * 100 }}%</small></span>
+                <div class="work-actions">
+                  @if (auth.can('COURSE_UPDATE')) { <button class="work-button secondary" type="button" (click)="editAssessment(assessment)" [disabled]="saving()">Edit</button> }
+                  @if (auth.can('COURSE_DELETE')) { <button class="work-button secondary" type="button" (click)="deleteAssessment(assessment)" [disabled]="saving()">Delete</button> }
+                </div>
+              </div>
+            } @empty { <p class="work-muted">No assessments found.</p> }
+          </div>
+          <form class="work-stack" (ngSubmit)="addAssessment()">
+            <h3>{{ editingAssessment ? 'Edit assessment' : 'Add assessment' }}</h3>
+            <div class="work-fields">
+              <label>Name<input name="assessmentName" required maxlength="180" [(ngModel)]="newAssessment.name"></label>
+              <label>Type<select name="assessmentType" [(ngModel)]="newAssessment.type">
+                <option>TEST</option><option>EXAM</option><option>ASSIGNMENT</option><option>PRACTICAL</option>
+              </select></label>
+              <label>Maximum score<input name="maxScore" type="number" min="1" required [(ngModel)]="newAssessment.maxScore"></label>
+              <label>Weight (%)<input name="weight" type="number" min="1" max="100" required [(ngModel)]="newAssessment.weight"></label>
+              <label>Date<input name="dateGiven" type="date" required [(ngModel)]="newAssessment.dateGiven"></label>
+            </div>
+            <div><button class="work-button" type="submit" [disabled]="saving()">{{ editingAssessment ? 'Save changes' : 'Save assessment' }}</button>
+              @if (editingAssessment) { <button class="work-button secondary" type="button" (click)="resetAssessment()" [disabled]="saving()">Cancel edit</button> }
+            </div>
+          </form>
+        } @else {
+          <h2>Assessments</h2><p class="work-muted">Select a subject in the table to manage its assessments.</p>
+        }
+      </section>
+    </div>
+  }
+</div>

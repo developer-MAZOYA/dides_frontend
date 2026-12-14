@@ -1,0 +1,139 @@
+<header class="workspace-heading dashboard-banner">
+  <div><h1>{{ title() }} dashboard</h1><p>{{ description() }}</p></div>
+  <div class="work-actions">
+    @if (canReadApplications() && auth.can('REPORT_EXPORT')) {
+      <button type="button" class="work-button secondary" (click)="exportAdmissions()" [disabled]="!applications()"><mat-icon>download</mat-icon> Export admissions summary</button>
+    }
+    <button type="button" class="work-button secondary" (click)="refresh()"><mat-icon>refresh</mat-icon> Refresh data</button>
+  </div>
+</header>
+
+<div class="dashboard-shortcuts" aria-label="Primary tasks">
+  @switch (role()) {
+    @case ('ADMIN') {
+      <a routerLink="/dashboard/users"><mat-icon>manage_accounts</mat-icon><span>Manage users<small>Create accounts and grant roles</small></span></a>
+      <a routerLink="/dashboard/programmes"><mat-icon>menu_book</mat-icon><span>Configure programmes<small>Course categories and curriculum</small></span></a>
+      <a routerLink="/dashboard/academic-office"><mat-icon>school</mat-icon><span>Academic office<small>Lecturers, score entry and timetables</small></span></a>
+    }
+    @case ('DIRECTOR') {
+      <a routerLink="/dashboard/admissions" [queryParams]="{ status: 'SUBMITTED' }"><mat-icon>fact_check</mat-icon><span>Review decisions<small>Applications awaiting review</small></span></a>
+      <a routerLink="/dashboard/admin/registration-finance"><mat-icon>payments</mat-icon><span>Finance oversight<small>Review annual clearance status</small></span></a>
+      <a routerLink="/dashboard/students"><mat-icon>badge</mat-icon><span>Student directory<small>Look up confirmed registrations</small></span></a>
+    }
+    @case ('ADMISSIONUSER') {
+      <a routerLink="/dashboard/admissions" [queryParams]="{ status: 'SUBMITTED' }"><mat-icon>assignment</mat-icon><span>Review queue<small>Read qualifications and attachments</small></span></a>
+      <a routerLink="/dashboard/admissions" [queryParams]="{ status: 'APPROVED' }"><mat-icon>pending_actions</mat-icon><span>Awaiting confirmation<small>Follow up approved offers</small></span></a>
+      <a routerLink="/portal/forms"><mat-icon>description</mat-icon><span>Admissions requirements<small>View applicant guidance</small></span></a>
+    }
+    @case ('STAFF') {
+      <a routerLink="/dashboard/students"><mat-icon>badge</mat-icon><span>Find a student<small>Search registered students by name or number</small></span></a>
+      <a routerLink="/dashboard/programmes"><mat-icon>menu_book</mat-icon><span>Browse the curriculum<small>Programmes and their subjects</small></span></a>
+    }
+  }
+</div>
+
+@if (failures().length) {
+  <p class="work-alert" role="alert">Could not load {{ failures().join(', ') }}. Refresh to try again.</p>
+}
+
+<section class="work-metrics" aria-label="Dashboard metrics">
+  @if (canReadApplications()) {
+    <a class="work-metric" routerLink="/dashboard/admissions" [queryParams]="{ status: 'SUBMITTED' }"><span><mat-icon>pending_actions</mat-icon>Awaiting review</span><strong>{{ applications() ? counts()['SUBMITTED'] : '—' }}</strong></a>
+    <a class="work-metric" routerLink="/dashboard/admissions" [queryParams]="{ status: 'APPROVED' }"><span><mat-icon>assignment_turned_in</mat-icon>Awaiting confirmation</span><strong>{{ applications() ? counts()['APPROVED'] : '—' }}</strong></a>
+    <a class="work-metric" routerLink="/dashboard/admissions" [queryParams]="{ status: 'CONFIRMED' }"><span><mat-icon>verified</mat-icon>Confirmed admissions</span><strong>{{ applications() ? counts()['CONFIRMED'] : '—' }}</strong></a>
+  }
+  @if (canReadUsers()) {
+    <a class="work-metric" routerLink="/dashboard/users"><span><mat-icon>group</mat-icon>User accounts</span><strong>{{ users()?.length ?? '—' }}</strong></a>
+  }
+  @if (auth.can('STUDENT_READ')) {
+    <a class="work-metric" routerLink="/dashboard/students"><span><mat-icon>school</mat-icon>Enrolled students</span><strong>{{ enrolled() ?? '—' }}</strong></a>
+  }
+  @if (auth.can('COURSE_READ')) {
+    <a class="work-metric" routerLink="/dashboard/programmes"><span><mat-icon>menu_book</mat-icon>Active programmes</span><strong>{{ courses()?.length ?? '—' }}</strong></a>
+  }
+</section>
+
+<div class="work-columns">
+  <div class="work-stack">
+    @if (canReadApplications()) {
+      <section class="work-panel flush">
+        <div class="work-panel-head"><h2>Recent submissions</h2><a routerLink="/dashboard/admissions">All applications →</a></div>
+        <div class="work-table-wrap">
+          <table class="work-table">
+            <thead><tr><th scope="col">Applicant</th><th scope="col">Status</th><th scope="col">Submitted</th></tr></thead>
+            <tbody>
+              @for (application of recent(); track id(application)) {
+                <tr><th scope="row"><a [routerLink]="['/dashboard/admissions', id(application)]">{{ name(application) }}</a>
+                  <small>{{ application.applicationNumber }}</small></th>
+                  <td><span class="work-status" [attr.data-status]="state(application)">{{ state(application) | titlecase }}</span></td>
+                  <td>{{ (application.submittedAt | date:'d MMM y') || '—' }}</td></tr>
+              } @empty {
+                <tr><td colspan="3" class="work-muted">{{ applications() ? 'No submissions yet.' : 'Submission data is unavailable.' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="work-panel">
+        <h2>First-choice programme demand</h2>
+        @for (item of demand(); track item[0]) {
+          <div class="work-chart-row">
+            <span>{{ item[0] }}</span><strong>{{ item[1] }}</strong>
+            <meter min="0" [max]="demand()[0][1]" [value]="item[1]" [attr.aria-label]="item[0] + ' applications'"></meter>
+          </div>
+        } @empty { <p class="work-muted">No first-choice programme data to display.</p> }
+      </section>
+    } @else {
+      <section class="work-panel">
+        <h2>Active programme categories</h2>
+        <div class="work-rows">
+          @for (group of courseGroups(); track group[0]) {
+            <div><span>{{ group[0] | titlecase }}</span><strong>{{ group[1] }}</strong></div>
+          } @empty { <p class="work-muted">No programme data is available.</p> }
+        </div>
+        <a class="work-button" routerLink="/dashboard/programmes">Browse programmes and subjects</a>
+      </section>
+    }
+  </div>
+
+  <aside class="work-stack">
+    <section class="work-panel">
+      <h2>Quick actions</h2>
+      <div class="work-link-stack">
+        @if (canReadApplications()) {
+          <a routerLink="/dashboard/admissions" [queryParams]="{ status: 'SUBMITTED' }">Open submitted applications <span>→</span></a>
+          <a routerLink="/dashboard/admissions" [queryParams]="{ status: 'DRAFT' }">Find draft applications <span>→</span></a>
+        }
+        @if (auth.can('STUDENT_READ')) { <a routerLink="/dashboard/students">Find enrolled students <span>→</span></a> }
+        @if (auth.can('USER_READ')) { <a routerLink="/dashboard/users">View user accounts <span>→</span></a> }
+        @if (auth.can('COURSE_CREATE')) {
+          <a routerLink="/dashboard/admin/subjects">Manage academic subjects <span>→</span></a>
+          <a routerLink="/dashboard/admin/grades">Enter and calculate grades <span>→</span></a>
+        }
+        @if (auth.can('COURSE_READ')) { <a routerLink="/dashboard/programmes">Find a programme or subject <span>→</span></a> }
+        <a routerLink="/portal/forms">Admissions requirements <span>→</span></a>
+      </div>
+    </section>
+    @if (canReadApplications()) {
+      <section class="work-panel">
+        <h2>Admissions pipeline</h2>
+        <div class="work-rows">
+          @for (status of statuses; track status) {
+            <a routerLink="/dashboard/admissions" [queryParams]="{ status }"><span>{{ status | titlecase }}</span><strong>{{ applications() ? counts()[status] : '—' }}</strong></a>
+          }
+        </div>
+      </section>
+    }
+    @if (canReadUsers()) {
+      <section class="work-panel">
+        <h2>Accounts by role</h2>
+        <div class="work-rows">
+          @for (group of userGroups(); track group.label) {
+            <div><span>{{ group.label }}</span><strong>{{ users() ? group.count : '—' }}</strong></div>
+          }
+        </div>
+      </section>
+    }
+  </aside>
+</div>

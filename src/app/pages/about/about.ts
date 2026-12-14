@@ -1,3 +1,4 @@
+import { MatIconModule } from '@angular/material/icon';
 import { Component } from '@angular/core';
 
 interface StaffMember {
@@ -7,6 +8,7 @@ interface StaffMember {
 }
 
 @Component({
+  imports: [MatIconModule],
   selector: 'app-about',
   templateUrl: './about.html',
   styleUrl: './about.scss',

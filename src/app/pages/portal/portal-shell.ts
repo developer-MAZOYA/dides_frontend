@@ -7,7 +7,6 @@ interface NavItem {
   label: string;
   path: string;
   icon: string;
-  exact?: boolean;
 }
 
 @Component({
@@ -20,10 +19,10 @@ interface NavItem {
     MatIconModule
   ],
   template: `
-    <div class="shell" [class.nav-open]="menuOpen()">
+    <div class="shell" [class.nav-open]="menuOpen()" (keydown.escape)="menuOpen.set(false)">
 
       <!-- Sidebar -->
-      <aside class="sidebar">
+      <aside class="sidebar" id="portal-navigation">
 
         <a routerLink="/" class="brand" (click)="menuOpen.set(false)">
          <img src="/dides.png" alt="DIDES Logo" class="brand-logo" />
@@ -34,24 +33,26 @@ interface NavItem {
           </div>
         </a>
 
-        <!-- Navigation -->
+        <button type="button" class="menu-btn" (click)="menuOpen.set(false)">Close menu</button>
+
         <nav aria-label="Main navigation">
 
-          @for (item of nav; track item.path) {
-            <a
-              [routerLink]="item.path"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: !!item.exact }"
-              (click)="menuOpen.set(false)"
-            >
-              <mat-icon class="nav-icon">
-                {{ item.icon }}
-              </mat-icon>
-
-              <span>{{ item.label }}</span>
-            </a>
+          <a routerLink="/portal" routerLinkActive="active" ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: true }" (click)="menuOpen.set(false)">
+            <mat-icon class="nav-icon">dashboard</mat-icon><span>Overview</span>
+          </a>
+          @for (group of navGroups; track group.label) {
+            <details class="portal-nav-group" routerLinkActive="active-group" #active="routerLinkActive" [open]="active.isActive">
+              <summary><mat-icon>{{ group.icon }}</mat-icon><span>{{ group.label }}</span><mat-icon class="portal-chevron">expand_more</mat-icon></summary>
+              <div class="portal-nav-links">
+                @for (item of group.items; track item.path) {
+                  <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)">
+                    <mat-icon class="nav-icon">{{ item.icon }}</mat-icon><span>{{ item.label }}</span>
+                  </a>
+                }
+              </div>
+            </details>
           }
-
         </nav>
 
         <!-- Help section -->
@@ -82,10 +83,9 @@ interface NavItem {
       </aside>
 
       <!-- Mobile overlay -->
-      <div
-        class="scrim"
-        (click)="menuOpen.set(false)"
-      ></div>
+      @if (menuOpen()) {
+        <button type="button" class="scrim" aria-label="Close navigation" (click)="menuOpen.set(false)"></button>
+      }
 
       <!-- Main content -->
       <div class="main">
@@ -96,13 +96,11 @@ interface NavItem {
           <button
             class="menu-btn"
             type="button"
-            aria-label="Toggle navigation menu"
+            aria-controls="portal-navigation"
             [attr.aria-expanded]="menuOpen()"
             (click)="menuOpen.set(!menuOpen())"
           >
-            <mat-icon>
-              {{ menuOpen() ? 'close' : 'menu' }}
-            </mat-icon>
+            {{ menuOpen() ? 'Close' : 'Menu' }}
           </button>
 
           <div class="title">
@@ -149,9 +147,9 @@ interface NavItem {
 
     .shell {
       display: grid;
-      grid-template-columns: 325px minmax(0, 1fr);
+      grid-template-columns: 256px minmax(0, 1fr);
       min-height: 100vh;
-      background: var(--pale);
+      background: var(--work-bg);
     }
 
     /* Sidebar */
@@ -165,8 +163,8 @@ interface NavItem {
       gap: 1.5rem;
       padding: 1.5rem 1.2rem;
       box-sizing: border-box;
-      background: var(--sky);
-      border-right: 1px solid var(--mid);
+      background: #fff;
+      border-right: 1px solid var(--work-line);
       overflow-y: auto;
     }
 
@@ -237,10 +235,10 @@ interface NavItem {
         }
 
         &.active {
-          background: #fff;
-          color: var(--purple);
+          background: var(--pale);
+          color: var(--navy);
           border-left-color: var(--purple);
-          box-shadow: var(--shadow-sm);
+          box-shadow: none;
         }
 
         .nav-icon {
@@ -256,6 +254,23 @@ interface NavItem {
       }
     }
 
+    .portal-nav-group summary {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      padding: .65rem .75rem;
+      cursor: pointer;
+      border-radius: 8px;
+      list-style: none;
+      font-weight: 650;
+    }
+    .portal-nav-group summary::-webkit-details-marker { display: none; }
+    .portal-nav-group.active-group summary, .portal-nav-group summary:hover { background: var(--pale); }
+    .portal-chevron { margin-inline-start: auto; }
+    .portal-nav-group[open] .portal-chevron { transform: rotate(180deg); }
+    .portal-nav-links { margin: .3rem 0 .4rem .75rem; border-inline-start: 1px solid var(--work-line); }
+    nav .portal-nav-links a { padding: .6rem .5rem; font-size: .86rem; min-height: 42px; }
+
     /* Help section */
 
     .side-help {
@@ -264,7 +279,7 @@ interface NavItem {
       background: #fff;
       border-radius: 14px;
       font-size: 0.9rem;
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 2px 10px rgba(25, 55, 75, .05);
 
       .help-heading {
         display: flex;
@@ -327,8 +342,8 @@ interface NavItem {
       gap: 1rem;
       padding: 1rem 1.8rem;
       background: #fff;
-      border-bottom: 4px solid var(--gold);
-      box-shadow: var(--shadow-sm);
+      border-bottom: 1px solid var(--work-line);
+      box-shadow: 0 2px 10px rgba(25, 55, 75, .05);
     }
 
     .title {
@@ -386,8 +401,11 @@ interface NavItem {
       display: none;
       align-items: center;
       justify-content: center;
-      width: 42px;
-      height: 42px;
+      min-width: 56px;
+      min-height: 42px;
+      padding-inline: .55rem;
+      font: inherit;
+      font-weight: 650;
       border: 0;
       border-radius: 9px;
       background: var(--sky);
@@ -406,6 +424,7 @@ interface NavItem {
     .content {
       width: 100%;
       max-width: 1400px;
+      margin-inline: auto;
       box-sizing: border-box;
       padding: 2rem 1.8rem 3rem;
     }
@@ -421,7 +440,7 @@ interface NavItem {
     @media (max-width: 900px) {
 
       .shell {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
 
       .sidebar {
@@ -432,19 +451,19 @@ interface NavItem {
         width: min(325px, 85vw);
         height: 100dvh;
         z-index: 40;
-        transform: translateX(-100%);
-        transition: transform 0.25s ease;
+        display: none;
       }
 
       .nav-open .sidebar {
-        transform: translateX(0);
+        display: flex;
       }
 
       .nav-open .scrim {
         display: block;
         position: fixed;
-        inset: 0;
+        inset: 0 0 0 min(325px, 85vw);
         background: rgba(22, 61, 92, 0.4);
+        border: 0;
         z-index: 30;
       }
 
@@ -483,33 +502,14 @@ export class PortalShellComponent {
 
   menuOpen = signal(false);
 
-  readonly nav: NavItem[] = [
-    {
-      label: 'Overview',
-      path: '/portal',
-      icon: 'dashboard',
-      exact: true
-    },
-    {
-      label: 'Apply now',
-      path: '/portal/apply',
-      icon: 'edit_document'
-    },
-    {
-      label: 'Check status',
-      path: '/portal/status',
-      icon: 'manage_search'
-    },
-    {
-      label: 'Announcements',
-      path: '/portal/announcements',
-      icon: 'campaign'
-    },
-    {
-      label: 'Forms & requirements',
-      path: '/portal/forms',
-      icon: 'description'
-    }
+  readonly navGroups: { label: string; icon: string; items: NavItem[] }[] = [
+    { label: 'Applications', icon: 'assignment', items: [
+      { label: 'Apply now', path: '/portal/apply', icon: 'edit_note' },
+      { label: 'Check status', path: '/portal/status', icon: 'manage_search' },
+    ] },
+    { label: 'Admissions information', icon: 'info', items: [
+      { label: 'Announcements', path: '/portal/announcements', icon: 'campaign' },
+      { label: 'Forms & requirements', path: '/portal/forms', icon: 'description' },
+    ] },
   ];
-
 }

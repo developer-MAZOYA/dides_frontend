@@ -85,12 +85,12 @@ export class PortalFormsComponent {
     { title: '3. Next of kin', fields: ['Full name', 'Mobile number', 'Residence', 'Relationship to you'] },
     {
       title: '4. Education',
-      fields: ['Qualification (PSLE, CSEE or ACSEE)', 'School name', 'From year and to year', 'Country', 'Division or grade', 'Index number'],
+      fields: ['Qualification (PSLE, FTNA, QT, CSEE or ACSEE)', 'From year and to year', 'Index number'],
     },
     {
       title: '5. Sponsorship',
       optional: true,
-      fields: ['Sponsor type', 'Sponsor name, postal address, phone and email', 'Applicant name and institution', 'Agreement to DIDES terms'],
+      fields: ['Sponsor type', 'Sponsor name, address, phone and email', 'Applicant name and institution', 'Agreement to DIDES terms'],
     },
     { title: '6. Courses', fields: ['At least one programme you want to apply for'] },
     { title: '7. Review and submit', fields: ['Check every section', 'Submit the application'] },

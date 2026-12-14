@@ -3,7 +3,7 @@ import { Session } from '../models/auth.models';
 
 const KEY = 'dides.session';
 
-const PRIORITY = ['ADMIN', 'DIRECTOR', 'ADMISSIONUSER', 'STAFF', 'STUDENT'];
+const PRIORITY = ['ADMIN', 'DIRECTOR', 'ADMISSIONUSER', 'ACADEMIC', 'FINANCE', 'LECTURER', 'WARDEN', 'STAFF', 'STUDENT'];
 
 export function normaliseRoles(roles: string[] | null | undefined): string[] {
   return (roles ?? []).map(r => r.replace(/^ROLE_/, '').toUpperCase());
@@ -18,13 +18,28 @@ export function homePathFor(role: string): string {
     case 'STUDENT':
       return '/dashboard/student';
     case 'ADMIN':
+      return '/dashboard/admin';
     case 'DIRECTOR':
+      return '/dashboard/director';
     case 'ADMISSIONUSER':
+      return '/dashboard/admissions-office';
+    case 'ACADEMIC': return '/dashboard/academic-office';
+    case 'FINANCE': return '/dashboard/admin/registration-finance';
+    case 'LECTURER': return '/dashboard/lecturer';
+    case 'WARDEN': return '/dashboard/accommodation';
     case 'STAFF':
-      return '/dashboard/users'; 
+      return '/dashboard/staff';
     default:
       return '/portal';
   }
+}
+
+export function dashboardRoleLabel(role: string): string {
+  const labels: Record<string, string> = {
+    ADMIN: 'Administration', DIRECTOR: 'Director', ADMISSIONUSER: 'Admissions office',
+    STAFF: 'Staff', STUDENT: 'Student', ACADEMIC: 'Academic office', FINANCE: 'Finance', LECTURER: 'Lecturer', WARDEN: 'Accommodation',
+  };
+  return labels[role] ?? 'College';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -32,6 +47,7 @@ export class SessionStore {
   private state = signal<Session | null>(this.read());
 
   readonly token = computed(() => this.state()?.token ?? null);
+  readonly displayName = computed(() => this.state()?.displayName || this.username());
   readonly username = computed(() => this.state()?.username ?? '');
   readonly role = computed(() => this.state()?.role ?? '');
   readonly roles = computed(() => this.state()?.roles ?? []);

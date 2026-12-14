@@ -1,180 +1,121 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AdmissionService } from '../../services/admission.service';
 import { AdmissionSummary } from '../../models/admission.models';
 
-interface Step {
-  label: string;
-  done: boolean;
-  required: boolean;
-}
+import { MatIconModule } from '@angular/material/icon';
+import { admissionSteps, applicationStatus, draftStep } from '../../models/admission-progress';
 
 @Component({
   selector: 'app-portal-status',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink, MatIconModule],
   template: `
-    <div class="page-head">
-      <span class="section-tag">Application status</span>
-      <h1>Check your application</h1>
-      <p>Enter the email you used when you started. We will show your application number and the step you reached.</p>
-    </div>
+    @if (found()?.status === 'CONFIRMED') {
+      <section class="p-card result" aria-labelledby="next-registration">
+        <h1 id="next-registration">Complete your student registration</h1>
+        <p>Your offer is confirmed. Sign in to upload your passport photo, check finance clearance and register.</p>
+        <a class="work-button" routerLink="/login" [queryParams]="{ returnUrl: '/dashboard/student/registration' }">Sign in to register</a>
+      </section>
+    } @else {
+      <div class="page-head">
+        <h1>Check your application</h1>
+        <p>Find your saved application, continue a draft or respond to an offer.</p>
+      </div>
 
-    <section class="p-card">
-      <form [formGroup]="form" (ngSubmit)="search()" class="search-row">
-        <input type="email" formControlName="email" placeholder="you@example.com" />
-        <button class="btn btn-primary" type="submit" [disabled]="loading()">
-          {{ loading() ? 'Checking…' : 'Check status' }}
-        </button>
-      </form>
-      @if (error()) {
-        <p class="err">{{ error() }}</p>
-      }
-    </section>
-
-    @if (found(); as res) {
-      <section class="p-card result">
-        <div class="result-head">
-          <div>
-            <p class="label">Application number</p>
-            <h2>{{ res.applicationNumber ?? '—' }}</h2>
-            <p class="muted">
-              {{ res.personalInfo?.firstname }} {{ res.personalInfo?.lastname }} · {{ checkedEmail() }}
-            </p>
-          </div>
-          <span class="badge" [class.done]="isSubmitted(res)">
-            {{ isSubmitted(res) ? 'Submitted' : 'Draft' }}
-          </span>
-        </div>
-
-        <div class="bar"><span [style.width.%]="percent()"></span></div>
-        <p class="muted small">{{ percent() }}% of required steps completed</p>
-
-        <ul class="steps">
-          @for (s of progress(); track s.label) {
-            <li [class.done]="s.done">
-              <span class="dot">{{ s.done ? '✓' : '○' }}</span>
-              <span>{{ s.label }}</span>
-              @if (!s.required) {
-                <small>optional</small>
-              }
-            </li>
-          }
-        </ul>
-
-        @if (!isSubmitted(res)) {
-          <button class="btn btn-gold" type="button" (click)="continueApplication()">
-            Continue application →
+      <section class="p-card">
+        <form [formGroup]="form" (ngSubmit)="search()" class="search-row">
+          <label for="status-email">Application email
+            <input id="status-email" type="email" autocomplete="email" formControlName="email" placeholder="you@example.com" />
+          </label>
+          <button class="btn btn-primary" type="submit" [disabled]="loading()">
+            {{ loading() ? 'Checking…' : 'Check status' }}
           </button>
+        </form>
+        @if (error()) {
+          <p class="err" role="alert">{{ error() }}</p>
         }
       </section>
+
+      @if (found(); as res) {
+        <section class="p-card result">
+          <div class="result-head">
+            <div>
+              <p class="label">Application number</p>
+              <h2>{{ res.applicationNumber ?? '—' }}</h2>
+              <p class="muted">
+                {{ res.personalInfo?.firstname }} {{ res.personalInfo?.lastname }} · {{ checkedEmail() }}
+              </p>
+            </div>
+            <span class="badge" [class.done]="status() !== 'DRAFT'">
+              {{ statusLabel() }}
+            </span>
+          </div>
+
+          @if (status() === 'DRAFT') {
+            <div class="next-step">
+              <div><small>Next step</small><h3>{{ steps[stepIndex()].label }}</h3></div>
+              <button class="btn btn-primary" type="button" (click)="continueApplication()">Continue application</button>
+            </div>
+            <progress [value]="stepIndex()" [max]="steps.length" aria-label="Completed application steps"></progress>
+            <ol class="steps">
+              @for (step of steps; track step.key; let i = $index) {
+                <li [class.done]="i < stepIndex()" [class.current]="i === stepIndex()" [attr.aria-current]="i === stepIndex() ? 'step' : null">
+                  <mat-icon>{{ i < stepIndex() ? 'check_circle' : step.icon }}</mat-icon>
+                  <span>{{ step.label }}</span>
+                  <small>{{ i < stepIndex() ? 'Saved' : i === stepIndex() ? 'Next' : 'Upcoming' }}</small>
+                </li>
+              }
+            </ol>
+          } @else if (status() === 'SUBMITTED') {
+            <p class="next-step">Your application has been submitted to the admissions office for review.</p>
+          } @else if (status() === 'REJECTED') {
+            <p class="next-step">{{ res.decisionReason || 'The admissions office did not approve this application.' }}</p>
+          } @else if (status() === 'APPROVED') {
+            <form class="work-stack" [formGroup]="confirmation" (ngSubmit)="confirm(res)">
+              <h3>Confirm admission</h3>
+              <div class="work-fields">
+                <label>Confirmation code<input required formControlName="code" autocomplete="one-time-code"></label>
+                <label>New portal password<input type="password" formControlName="password" autocomplete="new-password" minlength="12"></label>
+              </div>
+              <p class="work-muted">Choose at least 12 characters if this is your first DIDES account. Existing students use their current password.</p>
+              <div><button class="work-button" type="submit" [disabled]="loading() || confirmation.invalid">Confirm admission</button></div>
+            </form>
+          }
+        </section>
+      }
     }
   `,
   styles: [`
-    .search-row {
-      display: flex;
-      gap: 0.7rem;
-      flex-wrap: wrap;
-
-      input {
-        flex: 1;
-        min-width: 240px;
-        font: inherit;
-        padding: 0.75rem 0.9rem;
-        border: 1px solid #c7dbe8;
-        border-radius: 10px;
-        background: #fbfeff;
-      }
+    :host { display: block; max-width: 940px; margin-inline: auto; }
+    .search-row { display: flex; gap: .85rem; flex-wrap: wrap; align-items: end; }
+    .search-row label { display: grid; flex: 1 1 15rem; gap: .4rem; font-weight: 650; }
+    .search-row input {
+      width: 100%; box-sizing: border-box; font: inherit; padding: .7rem .85rem;
+      border: 1px solid #b9ccd8; border-radius: 8px;
     }
-
-    .err {
-      margin: 1rem 0 0;
-      color: #9b1c1c;
-      font-weight: 600;
+    .err { margin: 1rem 0 0; color: #9b1c1c; font-weight: 600; }
+    .result { margin-top: 1.25rem; }
+    .result-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: start; }
+    .result h2, .result h3 { margin: .2rem 0; color: var(--navy); }
+    .label, .muted { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+    .badge { background: var(--sky); color: var(--deep); font-weight: 700; border-radius: 999px; padding: .4rem .8rem; }
+    .badge.done { background: var(--deep); color: white; }
+    .next-step {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem;
+      border-radius: 12px; background: var(--sky); padding: 1rem; margin: 1.2rem 0 .7rem;
     }
-
-    .result { margin-top: 1.5rem; }
-
-    .result-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      align-items: flex-start;
-      margin-bottom: 1.2rem;
-
-      h2 { margin: 0.2rem 0; color: var(--purple); }
-    }
-
-    .label {
-      margin: 0;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--deep);
-    }
-
-    .muted { color: var(--muted); margin: 0.2rem 0; }
-    .small { font-size: 0.88rem; }
-
-    .badge {
-      background: var(--sky);
-      color: var(--deep);
-      font-weight: 700;
-      font-size: 0.8rem;
-      padding: 0.35rem 0.8rem;
-      border-radius: 999px;
-
-      &.done { background: var(--deep); color: #fff; }
-    }
-
-    .bar {
-      height: 10px;
-      background: #e3eef6;
-      border-radius: 999px;
-      overflow: hidden;
-
-      span {
-        display: block;
-        height: 100%;
-        background: linear-gradient(90deg, var(--mid), var(--purple));
-        border-radius: 999px;
-        transition: width 0.4s ease;
-      }
-    }
-
-    .steps {
-      list-style: none;
-      padding: 0;
-      margin: 1.2rem 0;
-      display: grid;
-      gap: 0.6rem;
-
-      li {
-        display: flex;
-        align-items: center;
-        gap: 0.7rem;
-        color: var(--muted);
-        font-weight: 600;
-
-        &.done { color: var(--navy); }
-        small { color: var(--muted); font-weight: 400; }
-      }
-
-      .dot {
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        border: 2px solid var(--mid);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.8rem;
-        color: var(--deep);
-      }
-
-      li.done .dot { background: var(--deep); border-color: var(--deep); color: #fff; }
+    progress { width: 100%; height: .5rem; accent-color: var(--purple); }
+    .steps { list-style: none; padding: 0; margin: .8rem 0 0; display: grid; gap: .25rem; }
+    .steps li { display: flex; align-items: center; gap: .7rem; padding: .65rem; color: var(--muted); border-radius: 8px; }
+    .steps small { margin-inline-start: auto; }
+    .steps .current { background: var(--sky); color: var(--navy); font-weight: 700; }
+    .steps .done mat-icon { color: var(--deep); }
+    .work-stack { margin-top: 1.25rem; }
+    @media (max-width: 600px) {
+      .search-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+      .search-row label { min-width: 0; }
     }
   `],
 })
@@ -187,22 +128,38 @@ export class PortalStatusComponent {
     email: ['', [Validators.required, Validators.email]],
   });
 
+  confirmation = this.fb.group({
+    code: ['', Validators.required],
+    password: ['', Validators.minLength(12)],
+  });
   loading = signal(false);
   error = signal<string | null>(null);
   found = signal<AdmissionSummary | null>(null);
   checkedEmail = signal('');
-  progress = signal<Step[]>([]);
-
-  percent = computed(() => {
-    const required = this.progress().filter(s => s.required);
-    if (required.length === 0) return 0;
-    const done = required.filter(s => s.done).length;
-    return Math.round((done / required.length) * 100);
+  readonly steps = admissionSteps;
+  readonly status = computed(() => this.found() ? applicationStatus(this.found()!) : '');
+  private readonly statusLabels: Record<string, string> = {
+    DRAFT: 'Draft', SUBMITTED: 'Under review', APPROVED: 'Offer available', REJECTED: 'Not approved',
+  };
+  readonly statusLabel = computed(() => this.statusLabels[this.status()] ?? this.status());
+  readonly stepIndex = computed(() => {
+    const application = this.found();
+    return application ? this.steps.findIndex(step => step.key === draftStep(application)) : 0;
   });
 
+  constructor() {
+    const email = inject(ActivatedRoute).snapshot.queryParamMap.get('email') ?? history.state?.applicationEmail;
+    if (email) {
+      this.form.patchValue({ email });
+      this.search();
+    }
+  }
+
   search() {
+    if (this.loading()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.error.set('Enter a valid application email.');
       return;
     }
 
@@ -210,6 +167,7 @@ export class PortalStatusComponent {
     this.loading.set(true);
     this.error.set(null);
     this.found.set(null);
+    this.confirmation.reset();
 
     this.api.findByEmail(email).subscribe({
       next: res => {
@@ -220,42 +178,41 @@ export class PortalStatusComponent {
         }
         this.checkedEmail.set(email);
         this.found.set(res);
-        this.progress.set(this.buildProgress(res));
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         this.error.set(
           err.status === 404
             ? 'No application was found for that email.'
-            : 'Could not check the application. Make sure the backend is running.',
+            : 'Could not check your application. Please try again.',
         );
+      },
+    });
+  }
+
+  confirm(application: AdmissionSummary): void {
+    const id = Number(application.admissionId ?? application.id);
+    if (!Number.isSafeInteger(id) || id <= 0 || this.confirmation.invalid || this.loading()) return;
+    const { code, password } = this.confirmation.getRawValue();
+    this.loading.set(true);
+    this.error.set(null);
+    this.api.confirm(id, code.trim(), password).subscribe({
+      next: result => {
+        this.confirmation.reset();
+        this.found.set(result);
+        this.loading.set(false);
+      },
+      error: err => {
+        this.error.set(err.error?.error || err.error?.message || 'Your admission could not be confirmed.');
+        this.loading.set(false);
       },
     });
   }
 
   continueApplication() {
     this.router.navigate(['/portal/apply'], {
-      queryParams: { email: this.checkedEmail() },
+      state: { applicationEmail: this.checkedEmail() },
     });
   }
 
-  isSubmitted(res: AdmissionSummary): boolean {
-    return !!res.submittedAt || String(res.status ?? '').toUpperCase().includes('SUBMIT');
-  }
-
-  private buildProgress(res: AdmissionSummary): Step[] {
-    const p = res.personalInfo;
-    return [
-      { label: 'Start', done: true, required: true },
-      {
-        label: 'Personal information',
-        done: !!(p?.sex && p?.dateOfBirth && p?.homeAddress),
-        required: true,
-      },
-      { label: 'Next of kin', done: !!res.nextOfKin, required: true },
-      { label: 'Education', done: !!res.educationBackgrounds?.length, required: true },
-      { label: 'Sponsor', done: !!res.sponsor, required: false },
-      { label: 'Courses', done: !!res.selectedCourses?.length, required: true },
-    ];
-  }
 }

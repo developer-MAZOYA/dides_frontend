@@ -1,0 +1,169 @@
+<header class="workspace-heading dashboard-banner">
+  <div>
+    <h1>{{ financeMode ? 'Registration finance' : 'Annual student registration' }}</h1>
+    <p>{{ financeMode ? 'Record verified payments, balances and approved fee waivers.' : 'Complete finance clearance and register for the current academic year.' }}</p>
+  </div>
+  <button class="work-button secondary" type="button" (click)="load()" [disabled]="busy()">Refresh</button>
+</header>
+@if (error()) { <p class="work-alert" role="alert">{{ error() }}</p> }
+@if (notice()) { <p class="work-success" role="status">{{ notice() }}</p> }
+@if (financeMode) {
+  <section class="work-panel dashboard-panel" aria-labelledby="balance-summary">
+    <h2 id="balance-summary">Overall student balances</h2>
+    <p class="work-muted">Current academic year across all students with reviewed fees.</p>
+    <div class="work-metrics">
+      <div class="work-metric"><span>Total assessed</span><strong>TZS {{ totals().assessed / 100 | number:'1.2-2' }}</strong></div>
+      <div class="work-metric"><span>Verified payments</span><strong>TZS {{ totals().paid / 100 | number:'1.2-2' }}</strong></div>
+      <div class="work-metric"><span>Outstanding balances</span><strong>TZS {{ totals().outstanding / 100 | number:'1.2-2' }}</strong></div>
+      <div class="work-metric"><span>Credit balances</span><strong>TZS {{ totals().credit / 100 | number:'1.2-2' }}</strong></div>
+    </div>
+  </section>
+  <section class="work-panel flush">
+    <div class="work-toolbar">
+      <label>Find student<input type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Name, email or registration number"></label>
+      <label>Programme<select [ngModel]="programmeFilter()" (ngModelChange)="programmeFilter.set($event)">
+        <option value="">All programmes</option>
+        @for (programme of programmes(); track programme) { <option [value]="programme">{{ programme }}</option> }
+      </select></label>
+      <label>Payment status<select [ngModel]="paymentFilter()" (ngModelChange)="paymentFilter.set($event)">
+        <option value="">All payment statuses</option>
+        @for (status of paymentStatuses; track status) { <option [value]="status">{{ status }}</option> }
+      </select></label>
+      <label>Registration status<select [ngModel]="registrationFilter()" (ngModelChange)="registrationFilter.set($event)">
+        <option value="">All registration statuses</option>
+        <option value="AWAITING_FINANCE">Awaiting finance review</option>
+        <option value="BALANCE_DUE">Balance due</option>
+        <option value="READY">Ready to register</option>
+        <option value="REGISTERED">Registered</option>
+      </select></label>
+      <button type="button" class="work-button secondary" (click)="clearFilters()">Clear filters</button>
+    </div>
+    <div class="work-table-wrap"><table class="work-table">
+      <thead><tr><th scope="col">Student</th><th scope="col">Programme</th><th scope="col">Registration</th><th scope="col">Payment status</th><th scope="col">Assessed (TZS)</th><th scope="col">Paid (TZS)</th><th scope="col">Balance (TZS)</th></tr></thead>
+      <tbody>
+        @for (row of visible(); track row.id) {
+          <tr>
+            <th scope="row"><button class="work-link" type="button" (click)="select(row)" [disabled]="busy()">{{ row.name }}</button><small>{{ row.email }}</small></th>
+            <td>{{ row.programme }}</td><td>{{ labels[row.state] }}</td>
+            <td>{{ paymentStatus(row) }}</td>
+            @if (row.finance; as finance) {
+              <td>{{ finance.amountDue | number:'1.2-2' }}</td>
+              <td>{{ finance.amountPaid | number:'1.2-2' }}</td>
+              <td>{{ finance.amountDue - finance.amountPaid | number:'1.2-2' }}</td>
+            } @else {
+              <td>—</td><td>—</td><td>—</td>
+            }
+          </tr>
+        } @empty { <tr><td colspan="7">{{ busy() ? 'Loading registrations…' : 'No matching students.' }}</td></tr> }
+      </tbody>
+    </table></div>
+  </section>
+}
+
+@if (record(); as row) {
+  <section class="work-panel registration-details">
+    <h2>{{ financeMode ? row.name : row.programme }}</h2>
+    <dl class="detail-grid">
+      <div><dt>Academic year</dt><dd>{{ row.startsOn }} to {{ row.expiresOn }} (exclusive)</dd></div>
+      <div><dt>Status</dt><dd>{{ labels[row.state] }}</dd></div>
+      <div><dt>Permanent registration number</dt><dd>{{ row.registrationNumber || 'Assigned after first registration' }}</dd></div>
+      @if (row.finance; as finance) {
+        <div><dt>Total fees and charges</dt><dd>TZS {{ finance.amountDue | number:'1.0-2' }}</dd></div>
+        <div><dt>Verified paid</dt><dd>TZS {{ finance.amountPaid | number:'1.0-2' }}</dd></div>
+        <div><dt>Balance</dt><dd>TZS {{ (finance.amountDue > finance.amountPaid ? finance.amountDue - finance.amountPaid : 0) | number:'1.0-2' }}</dd></div>
+        <div><dt>Finance reference</dt><dd>{{ finance.reference }}</dd></div>
+      }
+    </dl>
+    @if (financeMode && canClear) {
+      <form class="work-stack" (ngSubmit)="saveFinance(row)">
+        <h3>Finance review</h3>
+        <div class="work-fields">
+          <label>Base fees (TZS)<input required name="due" type="number" min="0" step="0.01" [(ngModel)]="due" [readonly]="row.state === 'REGISTERED'"></label>
+          <label>Verified payments (TZS)<input required name="paid" type="number" min="0" step="0.01" [(ngModel)]="paid"></label>
+          <label>Receipt or waiver reference<input required name="reference" maxlength="120" [(ngModel)]="reference"></label>
+        </div>
+        <div><button class="work-button" type="submit" [disabled]="busy() || due === null || paid === null || !reference.trim()">Save finance review</button></div>
+      </form>
+    }
+    @if (financeMode && canClear) {
+      <form class="work-stack" #statementForm="ngForm" (ngSubmit)="downloadStatement(row)">
+        <h3>Financial statement</h3>
+        <div class="work-fields">
+          <label>Academic year start<input name="statementYear" type="number" required step="1" min="1900"
+            [max]="row.startsOn.slice(0, 4)" [(ngModel)]="statementYear"></label>
+        </div>
+        <div><button class="work-button secondary" type="submit" [disabled]="busy() || statementForm.invalid">Download statement PDF</button></div>
+      </form>
+    }
+    <h3>Additional charges</h3>
+    <div class="work-rows">
+      @for (charge of row.charges ?? []; track charge.id) {
+        <div>
+          <span>{{ charge.description }}<small>{{ charge.kind === 'FINE' ? 'Fine' : 'Extended academic fee' }}</small>
+            @if (charge.voidedAt) { <small>Voided · {{ charge.voidReason }}</small> }
+          </span>
+          <div class="work-actions">
+            <strong>TZS {{ charge.amount | number:'1.0-2' }}</strong>
+            @if (financeMode && canClear && !charge.voidedAt) {
+              <button class="work-button secondary" type="button" [disabled]="busy()" (click)="startVoid(charge)">Void charge</button>
+            }
+          </div>
+        </div>
+        @if (financeMode && canClear && !charge.voidedAt && voiding() === charge.id) {
+          <form class="work-stack" (ngSubmit)="voidCharge(row, charge)">
+            <label class="work-field">Reason for voiding<input name="voidReason" required maxlength="180" [(ngModel)]="voidReason"></label>
+            <div class="work-actions">
+              <button class="work-button danger" type="submit" [disabled]="busy() || !voidReason.trim()">Confirm void</button>
+              <button class="work-button secondary" type="button" (click)="voiding.set(null)" [disabled]="busy()">Cancel</button>
+            </div>
+          </form>
+        }
+      } @empty { <p class="work-muted">No additional charges recorded.</p> }
+    </div>
+    @if (financeMode && canClear) {
+      <form class="work-stack" (ngSubmit)="addCharge(row)">
+        <div class="work-fields">
+          <label>Charge type<select name="chargeKind" [(ngModel)]="chargeKind"><option value="FINE">Fine</option><option value="EXTENDED_FEES">Extended academic fee</option></select></label>
+          <label>Description<input required name="chargeDescription" maxlength="180" [(ngModel)]="chargeDescription"></label>
+          <label>Amount (TZS)<input required name="chargeAmount" type="number" min="0.01" step="0.01" [(ngModel)]="chargeAmount"></label>
+        </div>
+        <div><button class="work-button" [disabled]="busy() || !chargeDescription.trim() || !chargeAmount">Add charge</button></div>
+      </form>
+    }
+    @if (!financeMode) {
+      <ol class="work-panel work-stack">
+        <li>Activate your student account <strong>· Complete</strong></li>
+        <li>Clear annual fees <strong>· {{ row.state === 'READY' || row.state === 'REGISTERED' ? 'Complete' : 'Pending' }}</strong></li>
+        <li>Upload a passport photo <strong>· {{ row.photoUploaded ? 'Complete' : 'Pending' }}</strong></li>
+        <li>Present original certificates to the Academic Office <strong>· {{ row.certificatesVerified ? 'Complete' : 'Pending verification' }}</strong></li>
+      </ol>
+      <section class="dashboard-panel" aria-labelledby="registration-photo-title">
+        <h3 id="registration-photo-title">Passport photo</h3>
+        @if (photoUrl(); as url) {
+          <img [src]="url" width="96" height="120" alt="Your saved registration passport photo">
+        } @else if (row.photoUploaded) {
+          <p class="work-muted">Your passport photo is on file.</p>
+        }
+        @if (row.state !== 'REGISTERED' || !row.photoUploaded) {
+          <p class="work-muted">Use a recent, upright head-and-shoulders photo with a plain background. Upload a JPEG or PNG up to 2 MB, close to a 4:5 portrait.</p>
+          <div class="work-actions">
+            <input #passportPhoto type="file" id="passport-photo" aria-label="Passport photo file" accept="image/jpeg,image/png" [disabled]="busy()">
+            <button class="work-button secondary" type="button" [disabled]="busy()" (click)="uploadPhoto(passportPhoto)">
+              {{ row.photoUploaded ? 'Replace photo' : 'Upload photo' }}
+            </button>
+          </div>
+        }
+      </section>
+      @if (!row.certificatesVerified) {
+        <p>Send or bring your original certificates to the Academic Office. Refresh this page after the office verifies them.</p>
+      }
+      @if (row.state === 'REGISTERED') {
+        <a class="work-button" routerLink="/dashboard/student/academics">Open academic record</a>
+      } @else if (row.state === 'READY') {
+        <button class="work-button" type="button" (click)="complete()" [disabled]="busy() || !row.photoUploaded || !row.certificatesVerified">Complete registration</button>
+      } @else {
+        <p class="work-muted">Contact the college finance office to review your fees or payment reference.</p>
+      }
+    }
+  </section>
+}

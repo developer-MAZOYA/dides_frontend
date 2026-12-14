@@ -1,15 +1,18 @@
-// import { TestBed } from '@angular/core/testing';
-// import { News } from './news';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { NewsService } from './news';
 
-// describe('News', () => {
-//   let service: News;
+describe('NewsService', () => {
+  let service: NewsService;
 
-//   beforeEach(() => {
-//     TestBed.configureTestingModule({});
-//     service = TestBed.inject(News);
-//   });
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    service = TestBed.inject(NewsService);
+  });
 
-//   it('should be created', () => {
-//     expect(service).toBeTruthy();
-//   });
-// });
+  it('should be created', () => {
+    expect(service).toBeTruthy();
+  });
+});

@@ -1,0 +1,43 @@
+:host { display: block; }
+.sign-in {
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  background: linear-gradient(to bottom, var(--navy) 0 36%, var(--pale) 36%);
+  padding: clamp(1rem, 4vw, 3rem);
+}
+.sign-in-brand, .sign-in-content { width: min(100%, 480px); }
+.sign-in-brand {
+  display: grid; gap: 1rem; padding: 1.35rem clamp(1.25rem, 4vw, 2.5rem);
+  background: var(--sky); border-top: 4px solid var(--gold); border-radius: 12px 12px 0 0;
+}
+.college, .return-link { display: inline-flex; align-items: center; gap: .75rem; width: fit-content; text-decoration: none; }
+.college { color: var(--navy); }
+.college img { width: 54px; height: 54px; object-fit: contain; }
+.college strong, .college small { display: block; }
+.college strong { font-size: 1.3rem; letter-spacing: .06em; }
+.college small { font-size: .8rem; line-height: 1.4; }
+.return-link { font-size: .83rem; }
+.sign-in-content {
+  background: white; padding: clamp(1.25rem, 4vw, 2.5rem);
+  border: 1px solid var(--work-line); border-radius: 0 0 12px 12px; box-shadow: var(--shadow-md);
+}
+.sign-in-form h1 { margin: 0; font-size: 2rem; letter-spacing: -.04em; }
+.sign-in-form header p { color: var(--work-soft); margin: .35rem 0 1.5rem; }
+fieldset { display: grid; gap: 1rem; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.field { display: grid; gap: .35rem; }
+.field label { font-size: .89rem; font-weight: 650; }
+input { min-width: 0; width: 100%; height: 48px; border: 1px solid #aab7ce; border-radius: 8px; background: #fbfcff; color: var(--brand-navy); padding: .65rem .8rem; font: inherit; }
+input[aria-invalid="true"] { border-color: #ab3549; }
+input:focus { outline: 2px solid var(--brand-purple); outline-offset: 2px; }
+.field-error { color: #9a2340; }
+.password-control { position: relative; }
+.password-control input { padding-right: 3.25rem; }
+.password-toggle { position: absolute; inset: 3px 3px 3px auto; width: 44px; display: grid; place-items: center; border: 0; border-radius: 8px; color: var(--brand-purple-dark); background: transparent; font: inherit; font-size: .77rem; font-weight: 650; cursor: pointer; }
+.password-toggle:disabled { opacity: .6; cursor: default; }
+.submit { width: 100%; min-height: 48px; margin-top: .15rem; }
+.work-alert { margin-block: 0; }
+.sign-in-links { display: flex; gap: .55rem 1.2rem; justify-content: space-between; flex-wrap: wrap; margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1px solid var(--work-line); font-size: .86rem; }
+.sign-in-links a { color: var(--brand-purple-dark); font-weight: 600; text-underline-offset: .2rem; }
+

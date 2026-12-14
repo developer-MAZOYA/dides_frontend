@@ -5,21 +5,49 @@
       <h2>Application submitted</h2>
       <p>
         Your application number is <strong>{{ applicationNumber() ?? admissionId() }}</strong>.
-        Keep it for your records. Use the confirmation code sent to your phone to confirm your admission.
+        Keep it for your records. After approval, a confirmation code will be sent to your email address.
       </p>
-      <a routerLink="/portal" class="btn btn-primary">Back to portal</a>
+      <a routerLink="/portal/status" [state]="{ applicationEmail: savedEmail() }" class="btn btn-primary">Check application status</a>
     </div>
   } @else {
-    <ol class="stepper">
-      @for (s of steps; track s; let i = $index) {
-        <li [class.active]="i === stepIndex()" [class.done]="i < stepIndex()">
-          <span class="dot">{{ i < stepIndex() ? '✓' : i + 1 }}</span>
-          <span class="label">{{ labels[s] }}</span>
-        </li>
-      }
-    </ol>
+    <header class="application-header">
+      <div>
+        <h1>Apply for admission</h1>
+        @if (applicationNumber(); as reference) {
+          <p>Application <strong>{{ reference }}</strong></p>
+        }
+      </div>
+      <a class="status-link" routerLink="/portal/status" [state]="{ applicationEmail: savedEmail() }">
+        <mat-icon>fact_check</mat-icon> Check status
+      </a>
+    </header>
 
-    <div class="panel">
+    <div class="application-layout">
+      <nav class="journey" aria-label="Application steps">
+        <div class="journey-heading">
+          <strong>Application progress</strong>
+          <small>{{ checkpointIndex() }} of {{ steps.length }} complete</small>
+        </div>
+        <progress [value]="checkpointIndex()" [max]="steps.length" aria-label="Saved application steps"></progress>
+        <ol class="journey-steps">
+          @for (step of steps; track step.key; let i = $index) {
+            <li [class.active]="i === stepIndex()" [class.done]="i < checkpointIndex()" [attr.aria-current]="i === stepIndex() ? 'step' : null">
+              <mat-icon>{{ i < checkpointIndex() && i !== stepIndex() ? 'check' : step.icon }}</mat-icon>
+              @if (i < stepIndex() && i > 0) {
+                <button class="step-link" type="button" (click)="jumpBack(step.key)" [disabled]="saving() || nectaLoading() !== null">{{ step.label }}</button>
+              } @else {
+                <span>{{ step.label }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </nav>
+
+      <div class="panel application-panel" id="application-section" tabindex="-1" [attr.aria-busy]="saving()">
+        <div class="section-meta">
+          <span>Step {{ stepIndex() + 1 }} of {{ steps.length }}</span>
+          <span role="status">{{ saving() ? 'Saving…' : savedNotice() }}</span>
+        </div>
       @if (error()) {
         <div class="alert" role="alert">{{ error() }}</div>
       }
@@ -36,7 +64,7 @@
               <p class="hint">Already started? Enter the email you used to continue where you stopped.</p>
             </div>
             <div class="resume-input">
-              <input type="email" formControlName="email" placeholder="you@example.com" />
+              <input type="email" formControlName="email" aria-label="Email used for your draft" autocomplete="email" placeholder="you@example.com" />
               <button type="button" class="btn btn-outline" [disabled]="saving()" (click)="resume()">
                 {{ saving() ? 'Looking…' : 'Continue draft' }}
               </button>
@@ -45,18 +73,18 @@
 
           <div class="grid" [formGroup]="startForm">
             <div class="field" [class.invalid]="bad(startForm, 'firstname')">
-              <label>First name *</label>
-              <input formControlName="firstname" />
+              <label for="start-firstname">First name *</label>
+              <input id="start-firstname" formControlName="firstname" />
               @if (bad(startForm, 'firstname')) { <small>Required</small> }
             </div>
             <div class="field" [class.invalid]="bad(startForm, 'lastname')">
-              <label>Last name *</label>
-              <input formControlName="lastname" />
+              <label for="start-lastname">Last name *</label>
+              <input id="start-lastname" formControlName="lastname" />
               @if (bad(startForm, 'lastname')) { <small>Required</small> }
             </div>
             <div class="field full" [class.invalid]="bad(startForm, 'email')">
-              <label>Email *</label>
-              <input type="email" formControlName="email" />
+              <label for="start-email">Email *</label>
+              <input id="start-email" type="email" formControlName="email" />
               @if (bad(startForm, 'email')) { <small>Enter a valid email</small> }
             </div>
           </div>
@@ -75,58 +103,57 @@
 
           <div class="grid" [formGroup]="personalForm">
             <div class="field" [class.invalid]="bad(personalForm, 'firstname')">
-              <label>First name *</label>
-              <input formControlName="firstname" />
+              <label for="personal-firstname">First name *</label>
+              <input id="personal-firstname" formControlName="firstname" />
               @if (bad(personalForm, 'firstname')) { <small>Required</small> }
             </div>
             <div class="field" [class.invalid]="bad(personalForm, 'lastname')">
-              <label>Last name *</label>
-              <input formControlName="lastname" />
+              <label for="personal-lastname">Last name *</label>
+              <input id="personal-lastname" formControlName="lastname" />
               @if (bad(personalForm, 'lastname')) { <small>Required</small> }
             </div>
             <div class="field" [class.invalid]="bad(personalForm, 'email')">
-              <label>Email *</label>
-              <input type="email" formControlName="email" />
+              <label for="personal-email">Email *</label>
+              <input id="personal-email" type="email" formControlName="email" />
               @if (bad(personalForm, 'email')) { <small>Enter a valid email</small> }
             </div>
             <div class="field" [class.invalid]="bad(personalForm, 'mobileNumber')">
-              <label>Mobile number *</label>
-              <input formControlName="mobileNumber" />
+              <label for="personal-mobileNumber">Mobile number *</label>
+              <input id="personal-mobileNumber" formControlName="mobileNumber" />
               @if (bad(personalForm, 'mobileNumber')) { <small>Required</small> }
             </div>
+
             <div class="field" [class.invalid]="bad(personalForm, 'dateOfBirth')">
-              <label>Date of birth *</label>
-              <input type="date" formControlName="dateOfBirth" />
+              <label for="dateOfBirth">Date of birth *</label>
+              <input id="dateOfBirth" type="date" formControlName="dateOfBirth" />
               @if (bad(personalForm, 'dateOfBirth')) { <small>Required</small> }
             </div>
             <div class="field" [class.invalid]="bad(personalForm, 'sex')">
-              <label>Sex *</label>
-              <select formControlName="sex">
+              <label for="personal-sex">Sex *</label>
+              <select id="personal-sex" formControlName="sex">
                 <option value="" disabled>Select</option>
                 @for (o of sexOptions; track o) { <option [value]="o">{{ o }}</option> }
               </select>
               @if (bad(personalForm, 'sex')) { <small>Required</small> }
             </div>
             <div class="field" [class.invalid]="bad(personalForm, 'maritalStatus')">
-              <label>Marital status *</label>
-              <select formControlName="maritalStatus">
+              <label for="personal-maritalStatus">Marital status *</label>
+              <select id="personal-maritalStatus" formControlName="maritalStatus">
                 @for (o of maritalOptions; track o) { <option [value]="o">{{ o }}</option> }
               </select>
             </div>
             <div class="field" [class.invalid]="bad(personalForm, 'citizenship')">
-              <label>Citizenship *</label>
-              <input formControlName="citizenship" />
+              <label for="personal-citizenship">Citizenship *</label>
+              <input id="personal-citizenship" formControlName="citizenship" />
               @if (bad(personalForm, 'citizenship')) { <small>Required</small> }
             </div>
             <div class="field full" [class.invalid]="bad(personalForm, 'homeAddress')">
-              <label>Home address *</label>
-              <input formControlName="homeAddress" />
-              @if (bad(personalForm, 'homeAddress')) { <small>Required</small> }
+              <app-address-fields label="Home address" formControlName="homeAddress" />
+              @if (bad(personalForm, 'homeAddress')) { <small>Complete the home address</small> }
             </div>
             <div class="field full" [class.invalid]="bad(personalForm, 'contactAddress')">
-              <label>Contact address *</label>
-              <input formControlName="contactAddress" />
-              @if (bad(personalForm, 'contactAddress')) { <small>Required</small> }
+              <app-address-fields label="Contact address" formControlName="contactAddress" />
+              @if (bad(personalForm, 'contactAddress')) { <small>Complete the contact address</small> }
             </div>
             <label class="check-row full">
               <input type="checkbox" formControlName="disability" />
@@ -135,7 +162,7 @@
           </div>
 
           <div class="actions">
-            <button class="btn btn-outline" (click)="back()">← Back</button>
+            <span></span>
             <button class="btn btn-primary" [disabled]="saving()" (click)="savePersonal()">
               {{ saving() ? 'Saving…' : 'Save & continue →' }}
             </button>
@@ -148,23 +175,22 @@
 
           <div class="grid" [formGroup]="kinForm">
             <div class="field" [class.invalid]="bad(kinForm, 'name')">
-              <label>Full name *</label>
-              <input formControlName="name" />
+              <label for="kin-name">Full name *</label>
+              <input id="kin-name" formControlName="name" />
               @if (bad(kinForm, 'name')) { <small>Required</small> }
             </div>
             <div class="field" [class.invalid]="bad(kinForm, 'mobileNumber')">
-              <label>Mobile number *</label>
-              <input formControlName="mobileNumber" />
+              <label for="kin-mobileNumber">Mobile number *</label>
+              <input id="kin-mobileNumber" formControlName="mobileNumber" />
               @if (bad(kinForm, 'mobileNumber')) { <small>Required</small> }
             </div>
-            <div class="field" [class.invalid]="bad(kinForm, 'residence')">
-              <label>Residence *</label>
-              <input formControlName="residence" />
-              @if (bad(kinForm, 'residence')) { <small>Required</small> }
+            <div class="field full" [class.invalid]="bad(kinForm, 'residence')">
+              <app-address-fields label="Residence" formControlName="residence" />
+              @if (bad(kinForm, 'residence')) { <small>Complete the residence address</small> }
             </div>
             <div class="field" [class.invalid]="bad(kinForm, 'relationship')">
-              <label>Relationship *</label>
-              <select formControlName="relationship">
+              <label for="kin-relationship">Relationship *</label>
+              <select id="kin-relationship" formControlName="relationship">
                 <option value="" disabled>Select</option>
                 @for (o of relationships; track o) { <option [value]="o">{{ o }}</option> }
               </select>
@@ -173,73 +199,297 @@
           </div>
 
           <div class="actions">
-            <button class="btn btn-outline" (click)="back()">← Back</button>
+            <button class="btn btn-outline" [disabled]="saving()" (click)="back()">← Back</button>
             <button class="btn btn-primary" [disabled]="saving()" (click)="saveKin()">
               {{ saving() ? 'Saving…' : 'Save & continue →' }}
             </button>
           </div>
         }
 
+
         @case ('education') {
+
           <h2>Education background</h2>
-          <p class="hint">Add each qualification, starting with the most recent or the PSLE.</p>
+
+          <p class="hint">
+            Select the education level and enter your examination number and year to retrieve
+            results from NECTA. You can continue with your examination details if results are unavailable.
+          </p>
 
           <div [formGroup]="educationForm">
+
             <div formArrayName="rows">
-              @for (row of rows.controls; track $index; let i = $index) {
+
+              @for (
+                row of rows.controls;
+                track row;
+                let i = $index
+              ) {
+
                 <div class="edu-row" [formGroupName]="i">
+
                   <div class="edu-head">
-                    <strong>Qualification {{ i + 1 }}</strong>
+
+                    <div>
+                      <strong>
+                        Academic qualification {{ i + 1 }}
+                      </strong>
+
+                      <p class="necta-subtitle">
+                        National examination results
+                      </p>
+                    </div>
+
                     @if (rows.length > 1) {
-                      <button type="button" class="link danger" (click)="removeRow(i)">Remove</button>
+
+                      <button
+                        type="button"
+                        class="link danger"
+                        [disabled]="nectaLoading() !== null || saving()"
+                        (click)="removeRow(i)">
+                        Remove
+                      </button>
+
                     }
+
                   </div>
+
                   <div class="grid">
+
                     <div class="field">
-                      <label>Qualification *</label>
-                      <select formControlName="qualificationType">
-                        <option value="" disabled>Select</option>
-                        @for (o of qualificationOptions; track o) { <option [value]="o">{{ o }}</option> }
+                      <label [attr.for]="'education-qualificationType-' + i">Education level *</label>
+
+                      <select [id]="'education-qualificationType-' + i"
+                        formControlName="qualificationType"
+                        (change)="clearNecta(i)">
+
+                        <option value="" disabled>
+                          Select education level
+                        </option>
+
+                        @for (
+                          option of examinationOptions;
+                          track option.value
+                        ) {
+
+                          <option [value]="option.value">
+                            {{ option.label }}
+                          </option>
+
+                        }
+
                       </select>
                     </div>
+
                     <div class="field">
-                      <label>School / institution *</label>
-                      <input formControlName="schoolName" />
+                      <label [attr.for]="'education-indexNumber-' + i">{{ row.value.qualificationType?.startsWith('NTA') ? 'NACTVET registration number' : 'Examination number' }} *</label>
+
+                      <input [id]="'education-indexNumber-' + i"
+                        formControlName="indexNumber"
+                        [placeholder]="examinationPlaceholder(
+                          row.get('qualificationType')?.value
+                        )"
+                        (input)="clearNecta(i)"
+                        autocomplete="off"
+                      />
                     </div>
+
                     <div class="field">
-                      <label>From year *</label>
-                      <input type="number" formControlName="fromYear" />
+                      <label [attr.for]="'education-fromYear-' + i">Starting year *</label>
+
+                      <input [id]="'education-fromYear-' + i"
+                        type="number"
+                        formControlName="fromYear"
+                        min="1900"
+                        [max]="currentYear"
+                        placeholder="e.g. 2018"
+                      />
                     </div>
+
                     <div class="field">
-                      <label>To year *</label>
-                      <input type="number" formControlName="toYear" />
+                      <label [attr.for]="'education-toYear-' + i">Examination year *</label>
+
+                      <input [id]="'education-toYear-' + i"
+                        type="number"
+                        formControlName="toYear"
+                        min="1980"
+                        [max]="currentYear"
+                        placeholder="e.g. 2022"
+                        (input)="clearNecta(i)"
+                      />
                     </div>
-                    <div class="field">
-                      <label>Country *</label>
-                      <input formControlName="country" />
-                    </div>
-                    <div class="field">
-                      <label>Division / grade *</label>
-                      <input formControlName="division" />
-                    </div>
-                    <div class="field full">
-                      <label>Index number *</label>
-                      <input formControlName="indexNumber" />
-                    </div>
+
+                    @if (row.value.qualificationType?.startsWith('NTA')) {
+                      <div class="field">
+                        <label [attr.for]="'education-institution-' + i">Awarding institution *</label>
+                        <input [id]="'education-institution-' + i" formControlName="schoolName" maxlength="180" required />
+                      </div>
+                    }
                   </div>
+
+                  @if (row.value.qualificationType?.startsWith('NTA')) {
+                    <p class="hint">Copy the details from your award certificate and upload the certificate in Review.</p>
+                  } @else {
+                  <button
+                    type="button"
+                    class="btn btn-primary necta-retrieve"
+                    [disabled]="nectaLoading() !== null || saving()"
+                    (click)="retrieveNecta(i)">
+
+                    @if (nectaLoading() === i) {
+
+                      <span class="necta-spinner"></span>
+                      Retrieving examination results...
+
+                    } @else {
+
+                      Retrieve NECTA results
+
+                    }
+
+                  </button>
+
+                  }
+                  @if (nectaErrors()[i]; as message) {
+
+                    <div class="necta-error" role="alert">
+                      {{ message }}
+                    </div>
+
+                  }
+
+                  @let result = nectaResults()[i];
+                  @if (result) {
+
+                    <div class="necta-result">
+
+                      <div class="necta-result-header">
+
+                        <span class="necta-match">
+                          Public result found
+                        </span>
+
+                        <small>
+                          {{ result.examinationType }}
+                          · {{ result.examinationYear }}
+                        </small>
+
+                      </div>
+
+                      <div class="necta-details">
+
+                        <div>
+                          <span>School</span>
+                          <strong>
+                            {{ result.schoolName || 'Not available' }}
+                          </strong>
+                        </div>
+
+                        <div>
+                          <span>Examination number</span>
+                          <strong>
+                            {{ result.examinationNumber }}
+                          </strong>
+                        </div>
+
+                        <div>
+                          <span>{{ result.examinationType === 'QT' ? 'Result' : 'Division / average grade' }}</span>
+                          <strong>
+                            {{
+                              result.division ||
+                              result.averageGrade ||
+                              'N/A'
+                            }}
+                          </strong>
+                        </div>
+
+                        @if (result.examinationType !== 'QT' || result.points) {
+                          <div>
+                            <span>Points</span>
+                            <strong>
+                              {{ result.points || 'N/A' }}
+                            </strong>
+                          </div>
+                        }
+
+                      </div>
+
+                      @if (result.subjects.length) {
+                        <h4>Subject results</h4>
+
+                        <div class="necta-subjects">
+
+                          @for (
+                            subject of result.subjects;
+                            track $index
+                          ) {
+
+                            <div class="necta-subject">
+
+                              <span>{{ subject.subject }}</span>
+
+                              <strong>{{ subject.grade }}</strong>
+
+                            </div>
+
+                          }
+
+                        </div>
+                      }
+
+                      <p class="necta-note">
+                        Source: NECTA public examination results.
+                        Applicant identity remains subject to
+                        admission office review.
+                      </p>
+
+                    </div>
+
+                  }
+
+
                 </div>
+
               }
+
             </div>
+
           </div>
 
-          <button type="button" class="btn btn-outline add" (click)="addRow()">+ Add another qualification</button>
+          <button
+            type="button"
+            class="btn btn-outline add"
+            [disabled]="rows.length >= 3 || nectaLoading() !== null || saving()"
+            (click)="addRow()">
+
+            + Add another qualification
+
+          </button>
 
           <div class="actions">
-            <button class="btn btn-outline" (click)="back()">← Back</button>
-            <button class="btn btn-primary" [disabled]="saving()" (click)="saveEducation()">
-              {{ saving() ? 'Saving…' : 'Save & continue →' }}
+
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="nectaLoading() !== null || saving()"
+              (click)="back()">
+
+              ← Back
+
             </button>
+
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="saving() || nectaLoading() !== null"
+              (click)="saveEducation()">
+
+              {{ saving() ? 'Saving…' : 'Save & continue →' }}
+
+            </button>
+
           </div>
+
         }
 
         @case ('sponsor') {
@@ -258,8 +508,8 @@
           @if (hasSponsor() === true) {
             <div class="grid sponsor-grid" [formGroup]="sponsorForm">
               <div class="field" [class.invalid]="bad(sponsorForm, 'sponsorType')">
-                <label>Sponsor type *</label>
-                <select formControlName="sponsorType">
+                <label for="sponsor-sponsorType">Sponsor type *</label>
+                <select id="sponsor-sponsorType" formControlName="sponsorType">
                   <option value="" disabled>Select</option>
                   @for (o of sponsorTypes; track o.value) {
                     <option [value]="o.value">{{ o.label }}</option>
@@ -268,40 +518,39 @@
                 @if (bad(sponsorForm, 'sponsorType')) { <small>Required</small> }
               </div>
               <div class="field" [class.invalid]="bad(sponsorForm, 'sponsorFullName')">
-                <label>Sponsor full name *</label>
-                <input formControlName="sponsorFullName" />
+                <label for="sponsor-sponsorFullName">Sponsor full name *</label>
+                <input id="sponsor-sponsorFullName" formControlName="sponsorFullName" />
                 @if (bad(sponsorForm, 'sponsorFullName')) { <small>Required</small> }
               </div>
-              <div class="field" [class.invalid]="bad(sponsorForm, 'sponsorPostalAddress')">
-                <label>Postal address *</label>
-                <input formControlName="sponsorPostalAddress" />
-                @if (bad(sponsorForm, 'sponsorPostalAddress')) { <small>Required</small> }
+              <div class="field full" [class.invalid]="bad(sponsorForm, 'sponsorPostalAddress')">
+                <app-address-fields label="Sponsor address" formControlName="sponsorPostalAddress" />
+                @if (bad(sponsorForm, 'sponsorPostalAddress')) { <small>Complete the sponsor address</small> }
               </div>
               <div class="field" [class.invalid]="bad(sponsorForm, 'sponsorMobileNumber')">
-                <label>Mobile number *</label>
-                <input formControlName="sponsorMobileNumber" />
+                <label for="sponsor-sponsorMobileNumber">Mobile number *</label>
+                <input id="sponsor-sponsorMobileNumber" formControlName="sponsorMobileNumber" />
                 @if (bad(sponsorForm, 'sponsorMobileNumber')) { <small>Required</small> }
               </div>
               <div class="field" [class.invalid]="bad(sponsorForm, 'sponsorEmailAddress')">
-                <label>Email *</label>
-                <input type="email" formControlName="sponsorEmailAddress" />
+                <label for="sponsor-sponsorEmailAddress">Email *</label>
+                <input id="sponsor-sponsorEmailAddress" type="email" formControlName="sponsorEmailAddress" />
                 @if (bad(sponsorForm, 'sponsorEmailAddress')) { <small>Enter a valid email</small> }
               </div>
               <div class="field" [class.invalid]="bad(sponsorForm, 'applicantName')">
-                <label>Applicant name *</label>
-                <input formControlName="applicantName" />
+                <label for="sponsor-applicantName">Applicant name *</label>
+                <input id="sponsor-applicantName" formControlName="applicantName" />
                 @if (bad(sponsorForm, 'applicantName')) { <small>Required</small> }
               </div>
               <div class="field full" [class.invalid]="bad(sponsorForm, 'institutionName')">
-                <label>Institution name *</label>
-                <input formControlName="institutionName" />
+                <label for="sponsor-institutionName">Institution name *</label>
+                <input id="sponsor-institutionName" formControlName="institutionName" />
                 @if (bad(sponsorForm, 'institutionName')) { <small>Required</small> }
               </div>
             </div>
           }
 
           <div class="actions">
-            <button class="btn btn-outline" (click)="back()">← Back</button>
+            <button class="btn btn-outline" [disabled]="saving()" (click)="back()">← Back</button>
             @if (hasSponsor() === false) {
               <button class="btn btn-primary" (click)="skipSponsor()">Skip, no sponsor →</button>
             } @else if (hasSponsor() === true) {
@@ -336,8 +585,10 @@
 
             @if (coursesOpen()) {
               <div class="dropdown-backdrop" (click)="closeDropdown()"></div>
-              <ul class="dropdown-menu" role="listbox">
-                @for (c of courses(); track c.id) {
+              <ul class="dropdown-menu">
+                @for (category of ['NTA', 'VETA']; track category) {
+                  <li class="empty"><strong>{{ category }} courses</strong></li>
+                @for (c of eligibleCourses($any(category)); track c.id) {
                   <li>
                     <label [class.selected]="isSelected(c.id)">
                       <input
@@ -345,11 +596,12 @@
                         [checked]="isSelected(c.id)"
                         (change)="toggleCourse(c.id, $any($event.target).checked)"
                       />
-                      <span>{{ c.name }}</span>
+                      <span>{{ c.name }} · {{ c.type | titlecase }}</span>
                     </label>
                   </li>
                 } @empty {
-                  <li class="empty">Loading courses…</li>
+                  <li class="empty">No eligible courses in this category.</li>
+                }
                 }
               </ul>
             }
@@ -364,7 +616,7 @@
           }
 
           <div class="actions">
-            <button class="btn btn-outline" (click)="back()">← Back</button>
+            <button class="btn btn-outline" [disabled]="saving()" (click)="back()">← Back</button>
             <button class="btn btn-primary" [disabled]="saving()" (click)="saveCourses()">
               {{ saving() ? 'Saving…' : 'Save & continue →' }}
             </button>
@@ -375,18 +627,63 @@
           <h2>Review and submit</h2>
           <p class="hint">Check your details. Once submitted, you cannot edit the application here.</p>
 
-          <dl class="summary">
-            <dt>Application number</dt>
-            <dd>{{ applicationNumber() ?? admissionId() }}</dd>
-            <dt>Name</dt>
-            <dd>{{ startForm.value.firstname }} {{ startForm.value.lastname }}</dd>
-            <dt>Email</dt>
-            <dd>{{ startForm.value.email }}</dd>
-            <dt>Sponsor</dt>
-            <dd>{{ hasSponsor() ? 'Yes' : 'None' }}</dd>
-            <dt>Courses selected</dt>
-            <dd>{{ selectedNames().length ? selectedNames().join(', ') : 'None' }}</dd>
-          </dl>
+          <div class="applicant-review-grid">
+            <section>
+              <div class="applicant-review-heading"><h3>Personal information</h3><button type="button" class="step-link" (click)="jumpBack('personal')">Edit</button></div>
+              <dl class="detail-grid">
+                <div><dt>Application number</dt><dd>{{ applicationNumber() ?? admissionId() }}</dd></div>
+                <div><dt>Name</dt><dd>{{ personalForm.value.firstname }} {{ personalForm.value.lastname }}</dd></div>
+                <div><dt>Email</dt><dd>{{ personalForm.value.email }}</dd></div>
+                <div><dt>Mobile number</dt><dd>{{ personalForm.value.mobileNumber }}</dd></div>
+                <div><dt>Home address</dt><dd>{{ personalForm.value.homeAddress }}</dd></div>
+                <div><dt>Contact address</dt><dd>{{ personalForm.value.contactAddress }}</dd></div>
+              </dl>
+            </section>
+            <section>
+              <div class="applicant-review-heading"><h3>Next of kin</h3><button type="button" class="step-link" (click)="jumpBack('kin')">Edit</button></div>
+              <dl class="detail-grid">
+                <div><dt>Name</dt><dd>{{ kinForm.value.name || '—' }}</dd></div>
+                <div><dt>Relationship</dt><dd>{{ kinForm.value.relationship || '—' }}</dd></div>
+                <div><dt>Mobile number</dt><dd>{{ kinForm.value.mobileNumber || '—' }}</dd></div>
+                <div><dt>Residence</dt><dd>{{ kinForm.value.residence || '—' }}</dd></div>
+              </dl>
+            </section>
+            <section>
+              <div class="applicant-review-heading"><h3>Education</h3><button type="button" class="step-link" (click)="jumpBack('education')">Edit</button></div>
+              <ul class="work-tag-list">
+                @for (row of rows.controls; track row) {
+                  <li>{{ row.value.qualificationType }} · {{ row.value.indexNumber }} · {{ row.value.fromYear }}–{{ row.value.toYear }}</li>
+                }
+              </ul>
+            </section>
+            <section>
+              <div class="applicant-review-heading"><h3>Sponsorship</h3><button type="button" class="step-link" (click)="jumpBack('sponsor')">Edit</button></div>
+              @if (hasSponsor()) {
+                <p>{{ sponsorForm.value.sponsorFullName }} · {{ sponsorForm.value.sponsorType }}</p>
+                <p>{{ sponsorForm.value.sponsorPostalAddress }}</p>
+              } @else { <p>No sponsor declared.</p> }
+            </section>
+            <section>
+              <div class="applicant-review-heading"><h3>Programme choices</h3><button type="button" class="step-link" (click)="jumpBack('courses')">Edit</button></div>
+              <ol class="programme-choices">
+                @for (name of selectedNames(); track $index) { <li>{{ name }}</li> }
+                @empty { <li>No programmes selected.</li> }
+              </ol>
+            </section>
+          </div>
+
+          <section class="work-panel">
+            <h3>Required documents</h3>
+            <p>Upload each document as a PDF of at most 2 MB.</p>
+            <div class="work-fields">
+              @for (type of requiredDocuments(); track type) {
+                <label [for]="'document-' + type">{{ documentLabels[type] }}
+                  <input [id]="'document-' + type" type="file" accept=".pdf,application/pdf" required
+                    [disabled]="saving()" (change)="setDocument(type, $any($event.target))">
+                </label>
+              }
+            </div>
+          </section>
 
           <div class="terms">
             <label class="check-row">
@@ -403,7 +700,7 @@
           </div>
 
           <div class="actions">
-            <button class="btn btn-outline" (click)="back()">← Back</button>
+            <button class="btn btn-outline" [disabled]="saving()" (click)="back()">← Back</button>
             <button
               class="btn btn-gold"
               [disabled]="saving() || !termsAccepted()"
@@ -414,6 +711,7 @@
           </div>
         }
       }
+      </div>
     </div>
   }
 </section>

@@ -1,139 +1,126 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AcademicResult, AcademicStanding } from '../../models/academic.models';
 import { AcademicService } from '../../services/academic.service';
-import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-student-academics',
-  imports: [MatIconModule],
+  imports: [DecimalPipe, FormsModule, RouterLink],
   template: `
-    <div class="dash-container">
-      <header class="page-header">
-        <h1>My Academic Record</h1>
-        <p class="text-muted">View your current subjects and final grades.</p>
-      </header>
-
-      <!-- GPA HIGHLIGHT -->
-      @if (gpa()) {
-        <div class="gpa-banner">
-          <div class="gpa-icon"><mat-icon>workspace_premium</mat-icon></div>
-          <div class="gpa-info">
-            <span>Cumulative Grade Point Average</span>
-            <strong>{{ gpa()?.cumulativeGpa || '0.00' }}</strong>
-          </div>
-          <div class="gpa-semester">
-            Semester GPA: <strong>{{ gpa()?.semesterGpa || '0.00' }}</strong>
-          </div>
+    <a class="work-back" routerLink="/dashboard/student">← Student dashboard</a>
+    <header class="workspace-heading dashboard-banner"><div><h1>Academic record</h1><p>Review your published grades across academic years and semesters.</p></div></header>
+    @if (error()) { <p class="work-alert" role="alert">{{ error() }}</p> }
+    @if (standing()?.progressionStatus === 'DISCO') {
+      <p class="work-alert" role="status">Academic standing: Discontinuation (DISCO). Your GPA is below the configured requirement. Contact the Academic Office about your status.</p>
+    }
+    @if (standing()?.enrolled && results().length) {
+      <section class="work-metrics" aria-label="GPA">
+        <div class="work-metric"><span>Cumulative GPA</span><strong>{{ standing()?.cumulativeGpa | number:'1.2-2' }}</strong></div>
+        <div class="work-metric"><span>Current semester GPA</span><strong>{{ standing()?.semesterGpa | number:'1.2-2' }}</strong></div>
+      </section>
+    }
+    <section class="work-panel dashboard-panel" aria-labelledby="student-gpa">
+      <h2 id="student-gpa">GPA calculator</h2>
+      <p class="work-muted">Use your published grades to calculate cumulative, yearly or semester GPA.</p>
+      <form class="work-stack" (ngSubmit)="calculateGpa()">
+        <div class="work-fields">
+          <label>Scope<select name="gpaYear" [ngModel]="gpaYear()" (ngModelChange)="gpaYear.set($event); gpaSemester.set(''); gpa.set(null)" [disabled]="calculating()">
+            <option value="">Cumulative GPA</option>
+            @for (option of years(); track option) { <option [value]="option">{{ option }}/{{ option + 1 }}</option> }
+          </select></label>
+          @if (gpaYear()) {
+            <label>Semester<select name="gpaSemester" [ngModel]="gpaSemester()" (ngModelChange)="gpaSemester.set($event); gpa.set(null)" [disabled]="calculating()">
+              <option value="">Full academic year</option><option value="1">Semester 1</option><option value="2">Semester 2</option>
+            </select></label>
+          }
         </div>
-      }
-
-      <div class="grid-layout">
-        <!-- SUBJECTS TABLE -->
-        <div class="card">
-          <div class="card-header">
-            <h2>Registered Subjects</h2>
+        <div><button class="work-button" type="submit" [disabled]="loading() || calculating()">{{ calculating() ? 'Calculating…' : 'Calculate GPA' }}</button></div>
+        @if (gpa(); as summary) {
+          <div aria-live="polite">
+            @if (summary.gpa !== null) {
+              <dl class="detail-grid">
+                <div><dt>GPA</dt><dd><strong>{{ summary.gpa | number:'1.2-2' }}</strong></dd></div>
+                <div><dt>Subject credits</dt><dd>{{ summary.credits }} across {{ summary.subjects }} subjects</dd></div>
+                <div><dt>Weighted grade points</dt><dd>{{ summary.qualityPoints | number:'1.0-2' }}</dd></div>
+              </dl>
+              <p class="work-muted">GPA is total weighted grade points divided by total subject credits. Each subject contributes its grade points multiplied by its credits.</p>
+            } @else { <p>No published grades with credits in this period.</p> }
           </div>
-          <div class="table-responsive">
-            <table class="data-table">
-              <thead>
-                <tr><th>Code</th><th>Subject Name</th><th>Credits</th></tr>
-              </thead>
-              <tbody>
-                @for (s of subjects(); track s.id) {
-                  <tr>
-                    <td><span class="badge-code">{{ s.code }}</span></td>
-                    <td>{{ s.name }}</td>
-                    <td>{{ s.credits }} Credits</td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="3" class="empty-state">No subjects registered.</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- RESULTS TABLE -->
-        <div class="card">
-          <div class="card-header">
-            <h2>Final Grades</h2>
-          </div>
-          <div class="table-responsive">
-            <table class="data-table">
-              <thead>
-                <tr><th>Subject</th><th>Score</th><th>Grade</th><th>GPA</th></tr>
-              </thead>
-              <tbody>
-                @for (r of results(); track r.id) {
-                  <tr>
-                    <td><strong>{{ r.subject?.name }}</strong></td>
-                    <td>{{ r.finalScore }}%</td>
-                    <td>
-                      <span class="grade-badge" [class]="'grade-' + (r.grade || 'F')">
-                        {{ r.grade || '—' }}
-                      </span>
-                    </td>
-                    <td>{{ r.gradePoint ?? '—' }}</td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="4" class="empty-state">No final results published yet.</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
+        }
+      </form>
+    </section>
+    <section class="work-panel flush">
+      <div class="work-toolbar">
+        <label>Find a subject<input type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Subject name or code"></label>
+        <label>Academic year<select [ngModel]="year()" (ngModelChange)="year.set($event)">
+          <option value="">All years</option>
+          @for (option of years(); track option) { <option [value]="option">{{ option }}</option> }
+        </select></label>
+        <label>Semester<select [ngModel]="semester()" (ngModelChange)="semester.set($event)">
+          <option value="">All semesters</option>
+          @for (option of semesters(); track option) { <option [value]="option">{{ option }}</option> }
+        </select></label>
       </div>
-    </div>
+      <div class="work-table-wrap"><table class="work-table">
+        <thead><tr><th scope="col">Subject</th><th scope="col">Year</th><th scope="col">Semester</th><th scope="col">Credits</th><th scope="col">Score</th><th scope="col">Grade</th><th scope="col">Grade points</th><th scope="col">Outcome</th></tr></thead>
+        <tbody>
+          @for (item of filtered(); track item.id) {
+            <tr><th scope="row">{{ item.subjectName }}<small>{{ item.subjectCode }}</small></th>
+              <td>{{ item.academicYear }}</td><td>{{ item.semester }}</td><td>{{ item.credits }}</td>
+              <td>{{ item.finalScore | number:'1.0-2' }}%</td><td>{{ item.grade || '—' }}</td><td>{{ item.gradePoint | number:'1.1-2' }}</td>
+              <td>{{ item.progressionStatus?.replaceAll('_', ' ')?.toLowerCase() || '—' }}
+                @if (item.supplementaryPercent != null) { <small>Supplementary {{ item.supplementaryPercent | number:'1.0-2' }}%</small> }
+              </td></tr>
+          } @empty {
+            <tr><td colspan="8">{{ loading() ? 'Loading academic record…' : error() ? 'Results unavailable.' : 'No grades match these filters.' }}</td></tr>
+          }
+        </tbody>
+      </table></div>
+    </section>
   `,
-  styles: [`
-    .dash-container { max-width: 1100px; margin: 0 auto; }
-    .page-header { margin-bottom: 1.5rem; }
-    .page-header h1 { color: var(--navy); margin: 0 0 0.2rem 0; font-size: 1.6rem; }
-    .text-muted { color: var(--muted); font-size: 0.9rem; margin: 0; }
-    
-    /* GPA Banner */
-    .gpa-banner { display: flex; align-items: center; gap: 1.5rem; background: var(--navy); color: white; padding: 1.5rem 2rem; border-radius: 12px; margin-bottom: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
-    .gpa-icon { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; }
-    .gpa-icon mat-icon { font-size: 32px; width: 32px; height: 32px; color: var(--gold); }
-    .gpa-info { display: flex; flex-direction: column; flex: 1; }
-    .gpa-info span { font-size: 0.85rem; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 1px; }
-    .gpa-info strong { font-size: 2.2rem; line-height: 1.1; color: var(--gold); }
-    .gpa-semester { font-size: 1rem; color: rgba(255,255,255,0.9); }
-    .gpa-semester strong { font-size: 1.4rem; color: white; }
-    
-    .grid-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-    @media (max-width: 900px) { .grid-layout { grid-template-columns: 1fr; } }
-    
-    .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); overflow: hidden; border: 1px solid #e2e8f0; }
-    .card-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
-    .card-header h2 { margin: 0; font-size: 1.1rem; color: var(--navy); }
-    
-    .table-responsive { overflow-x: auto; }
-    .data-table { width: 100%; border-collapse: collapse; }
-    .data-table th { text-align: left; padding: 1rem 1.5rem; background: white; font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; border-bottom: 1px solid #e2e8f0; }
-    .data-table td { padding: 1rem 1.5rem; border-bottom: 1px solid #f1f5f9; color: var(--navy); font-size: 0.9rem; vertical-align: middle; }
-    .data-table tr:last-child td { border-bottom: none; }
-    
-    .badge-code { background: var(--pale); color: var(--navy); font-weight: 600; padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-family: monospace; }
-    .grade-badge { display: inline-block; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.85rem; }
-    .grade-A { background: #dcfce7; color: #166534; }
-    .grade-B { background: #dbeafe; color: #1e40af; }
-    .grade-C { background: #fef9c3; color: #854d0e; }
-    .grade-D { background: #ffedd5; color: #9a3412; }
-    .grade-F { background: #fee2e2; color: #991b1b; }
-    
-    .empty-state { text-align: center; color: var(--muted); padding: 2rem !important; font-style: italic; }
-  `]
 })
-export class StudentAcademicsComponent implements OnInit {
-  private academicApi = inject(AcademicService);
+export class StudentAcademicsComponent {
+  private readonly api = inject(AcademicService);
+  readonly results = signal<AcademicResult[]>([]);
+  readonly standing = signal<AcademicStanding | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly gpaYear = signal('');
+  readonly gpaSemester = signal('');
+  readonly calculating = signal(false);
+  readonly gpa = signal<{ subjects: number; credits: number; qualityPoints: number; gpa: number | null } | null>(null);
 
-  subjects = signal<any[]>([]);
-  results = signal<any[]>([]);
-  gpa = signal<any>(null);
+  calculateGpa(): void {
+    if (this.calculating()) return;
+    this.gpa.set(null);
+    this.error.set('');
+    this.calculating.set(true);
+    this.api.getGpaSummary(this.gpaYear(), this.gpaSemester()).subscribe({
+      next: summary => { this.gpa.set(summary); this.calculating.set(false); },
+      error: () => { this.error.set('The GPA could not be calculated.'); this.calculating.set(false); },
+    });
+  }
 
-  ngOnInit() {
-    this.academicApi.getMySubjects().subscribe(s => this.subjects.set(s));
-    this.academicApi.getMyResults().subscribe(r => this.results.set(r));
-    this.academicApi.getMyGpa().subscribe(g => this.gpa.set(g));
+  readonly query = signal('');
+  readonly year = signal('');
+  readonly semester = signal('');
+  readonly years = computed(() => [...new Set(this.results().map(result => result.academicYear))].sort((a, b) => b - a));
+  readonly semesters = computed(() => [...new Set(this.results().map(result => result.semester))].sort((a, b) => a - b));
+  readonly filtered = computed(() => {
+    const query = this.query().trim().toLowerCase();
+    return this.results().filter(result =>
+      (!this.year() || String(result.academicYear) === this.year())
+      && (!this.semester() || String(result.semester) === this.semester())
+      && (!query || [result.subjectName, result.subjectCode].some(value => value?.toLowerCase().includes(query))));
+  });
+
+  constructor() {
+    this.api.getMyHistory().subscribe({
+      next: results => { this.results.set(results); this.loading.set(false); },
+      error: () => { this.error.set('The academic record could not be loaded.'); this.loading.set(false); },
+    });
+    this.api.getMyGpa().subscribe({ next: standing => this.standing.set(standing), error: () => this.standing.set(null) });
   }
 }

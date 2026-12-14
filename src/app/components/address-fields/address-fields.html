@@ -1,0 +1,41 @@
+<fieldset [disabled]="disabled()">
+  <legend>{{ label() }} *</legend>
+  @if (legacyAddress(); as saved) {
+    <p class="saved-address">Saved address: {{ saved }}</p>
+  }
+
+  <div class="address-grid">
+    @for (field of labels; track field; let i = $index) {
+      <label>
+        {{ field }}
+        <select
+          [value]="parts()[i]"
+          [disabled]="i > 0 && !parts()[i - 1]"
+          (change)="change(i, $any($event.target).value)"
+          (blur)="onTouched()"
+        >
+          <option value="" disabled>Select {{ field.toLowerCase() }}</option>
+          @for (option of options()[i]; track option) {
+            <option [value]="option" [selected]="option === parts()[i]">{{ option }}</option>
+          }
+        </select>
+      </label>
+    }
+
+    <label>
+      House number
+      <input
+        type="text"
+        [value]="parts()[4]"
+        [disabled]="!parts()[3]"
+        maxlength="60"
+        (input)="change(4, $any($event.target).value)"
+        (blur)="onTouched()"
+      />
+    </label>
+  </div>
+
+  @if (parts()[2] && !options()[3].length) {
+    <p role="status">No streets or villages are listed for this ward.</p>
+  }
+</fieldset>

@@ -1,22 +1,16 @@
 <section class="hero">
-  @for (s of slides; track s.title; let i = $index) {
-    @if (i === index()) {
-      <img class="bg" [src]="s.image" alt="" />
-      <div class="content">
-        <h1>{{ s.title }} <span>{{ s.highlight }}</span></h1>
-        <span class="rule"></span>
-        <p>{{ s.text }}</p>
-        <a routerLink="/programmes" class="btn">Discover more →</a>
-      </div>
-    }
-  }
-
-  <button class="arrow left" (click)="prev()" aria-label="Previous slide">‹</button>
-  <button class="arrow right" (click)="next()" aria-label="Next slide">›</button>
-
-  <div class="dots">
-    @for (s of slides; track s.title; let i = $index) {
-      <button [class.active]="i === index()" (click)="index.set(i)" [attr.aria-label]="'Slide ' + (i + 1)"></button>
-    }
+  <div class="content">
+    <p class="intake">2026/2027 admissions</p>
+    <h1>Study at DIDES</h1>
+    <p>Explore practical certificate and diploma programmes in community development and agricultural production in Dodoma.</p>
+    <div class="hero-actions">
+      <a routerLink="/portal/apply" class="btn btn-primary">Apply for admission <mat-icon>arrow_forward</mat-icon></a>
+      <a routerLink="/programmes" class="btn btn-outline">Explore programmes</a>
+    </div>
+    <a class="status-link" routerLink="/portal/status">Already applied? Check your status <mat-icon>chevron_right</mat-icon></a>
   </div>
+  <figure>
+    <img src="https://dides.ac.tz/wp-content/uploads/2023/10/dides_41587_20221215142829_grad3.jpg"
+      alt="DIDES graduates at their ceremony" fetchpriority="high" />
+  </figure>
 </section>

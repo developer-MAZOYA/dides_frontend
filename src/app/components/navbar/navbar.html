@@ -1,128 +1,20 @@
 <header class="site-header">
-  <div class="top-row">
-    <a routerLink="/" class="logo logo-left" aria-label="DIDES home">
-      <img src="dides.png" alt="DIDES logo" />
+  <div class="site-nav">
+    <a class="brand" routerLink="/" (click)="open.set(false)" aria-label="DIDES home">
+      <img src="/dides.png" alt="" width="46" height="46">
+      <span><strong>DIDES</strong><small>Dodoma Institute of Development<br>and Entrepreneurship Studies</small></span>
     </a>
-
-    <div class="titles">
-      <h1>DODOMA INSTITUTE OF DEVELOPMENT AND ENTREPRENEURSHIP STUDIES (DIDES)</h1>
-      <h2>CHUO KIMESAJILIWA NA SERIKALI - REG/BTP/085</h2>
-    </div>
-
-    <a routerLink="/" class="logo logo-right" aria-label="NACTVET">
-      <img src="NACTVET.png" alt="NACTVET logo" />
-    </a>
-  </div>
-
-  <nav class="main-nav">
-    <button class="menu-toggle" type="button" (click)="open.set(!open())" aria-label="Toggle menu">
-      <mat-icon aria-hidden="true">menu</mat-icon>
-    </button>
-
-    <ul class="menu-links" [class.open]="open()" (click)="closeAll()">
-      <li>
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-      </li>
-      <li>
-        <a routerLink="/about" routerLinkActive="active">About Us</a>
-      </li>
-      <li>
-        <a routerLink="/programmes" routerLinkActive="active">Programmes</a>
-      </li>
-
-      <li class="dropdown">
-        <button
-          type="button"
-          class="dd-toggle"
-          [class.active]="ictOpen()"
-          [attr.aria-expanded]="ictOpen()"
-          (click)="toggleIct($event)"
-        >
-          ICT &amp; Services
-          <mat-icon class="caret" aria-hidden="true">expand_more</mat-icon>
-        </button>
-
-        @if (ictOpen()) {
-          <ul class="dd-menu" role="menu">
-            <li>
-              <a routerLink="/portal/apply" (click)="closeAll()">
-                <span class="ico"><mat-icon aria-hidden="true">edit_document</mat-icon></span>
-                <span>
-                  <strong>Online applications</strong>
-                  <small>Apply for admission</small>
-                </span>
-              </a>
-            </li>
-            <li>
-              <a routerLink="/portal/status" (click)="closeAll()">
-                <span class="ico"><mat-icon aria-hidden="true">manage_search</mat-icon></span>
-                <span>
-                  <strong>Application status</strong>
-                  <small>Check where your application stands</small>
-                </span>
-              </a>
-            </li>
-            <li>
-              <a href="https://dides.ac.tz/dis/results/index" target="_blank" rel="noopener" (click)="closeAll()">
-                <span class="ico"><mat-icon aria-hidden="true">school</mat-icon></span>
-                <span>
-                  <strong>Academic results</strong>
-                  <small>Released results for students</small>
-                </span>
-              </a>
-            </li>
-            <li>
-              <a routerLink="/portal/announcements" (click)="closeAll()">
-                <span class="ico"><mat-icon aria-hidden="true">campaign</mat-icon></span>
-                <span>
-                  <strong>Announcements</strong>
-                  <small>Intakes and notices</small>
-                </span>
-              </a>
-            </li>
-
-            @if (auth.isLoggedIn()) {
-              <li>
-                <a [routerLink]="auth.homePath()" (click)="closeAll()">
-                  <span class="ico"><mat-icon aria-hidden="true">dashboard</mat-icon></span>
-                  <span>
-                    <strong>My dashboard</strong>
-                    <small>Signed in as {{ auth.username() }}</small>
-                  </span>
-                </a>
-              </li>
-            } @else {
-              <li>
-                <a routerLink="/login" (click)="closeAll()">
-                  <span class="ico"><mat-icon aria-hidden="true">login</mat-icon></span>
-                  <span>
-                    <strong>Staff &amp; student login</strong>
-                    <small>Access your dashboard</small>
-                  </span>
-                </a>
-              </li>
-            }
-          </ul>
-        }
-      </li>
-
-      <li>
-        <a routerLink="/news" routerLinkActive="active">News</a>
-      </li>
-      <li>
-        <a routerLink="/contact" routerLinkActive="active">Contact us</a>
-      </li>
-      <li>
-        <a routerLink="/portal/apply" routerLinkActive="active" class="apply-link">Apply Now</a>
-      </li>
-      <li>
-         <a routerLink="/login" routerLinkActive="active" class="login-link">
-         <mat-icon aria-hidden="true">account_circle</mat-icon>
-        <span>Login</span>
+    <button class="work-button secondary menu-toggle" type="button" [attr.aria-expanded]="open()"
+      aria-controls="public-navigation" (click)="open.update(value => !value)"><mat-icon>{{ open() ? 'close' : 'menu' }}</mat-icon> Menu</button>
+    <nav id="public-navigation" [class.open]="open()" aria-label="Main navigation">
+      @for (item of links; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{exact: true}" (click)="open.set(false)">{{ item.label }}</a>
+      }
+      <a [routerLink]="auth.isLoggedIn() ? auth.homePath() : '/login'" (click)="open.set(false)">
+        <mat-icon>account_circle</mat-icon> {{ auth.isLoggedIn() ? 'My dashboard' : 'Sign in' }}
       </a>
-      </li>
-    
-      
-    </ul>
-  </nav>
+      <a class="work-button" routerLink="/portal" (click)="open.set(false)">Admissions</a>
+    </nav>
+  </div>
 </header>

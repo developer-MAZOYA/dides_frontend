@@ -1,28 +1,32 @@
+import { MatIconModule } from '@angular/material/icon';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HeroComponent } from '../../components/hero/hero';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, HeroComponent],
+  imports: [MatIconModule, RouterLink, HeroComponent],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
 export class HomeComponent {
   programmes = [
   {
+    id: 'community-development',
     title: 'Community Development',
     level: 'Certificate · Diploma',
     description: 'Empowering community members and building stronger, more connected communities.',
     image: 'https://dides.ac.tz/wp-content/uploads/2023/10/d4866cbf509bef5e.jpg',
   },
   {
+    id: 'agriculture-production',
     title: 'Agriculture Production',
     level: 'Certificate · Diploma',
     description: 'Class lessons, lab sessions, field trips, cattle training and practical farm work.',
     image: 'https://dides.ac.tz/wp-content/uploads/2023/10/AG.jpg',
   },
   {
+    id: 'short-courses',
     title: 'Short Courses',
     level: 'Professional training',
     description: 'Entrepreneurship and other programmes for government and private sector workers.',
@@ -31,10 +35,10 @@ export class HomeComponent {
 ];
 
   features = [
-    { icon: '🎓', title: 'Accredited Training', text: 'Registered by NACTVET with accreditation status.' },
-    { icon: '🧪', title: 'Labs & Practice', text: 'Lab sessions and practical training in every programme.' },
-    { icon: '🌾', title: 'Field Learning', text: 'Field trips and cattle training that build real-world skills.' },
-    { icon: '💼', title: 'Entrepreneurship', text: 'Business and entrepreneurship skills for self-reliance.' },
+    { icon: 'school', title: 'Accredited Training', text: 'Registered by NACTVET with accreditation status.' },
+    { icon: 'science', title: 'Labs & Practice', text: 'Lab sessions and practical training in every programme.' },
+    { icon: 'agriculture', title: 'Field Learning', text: 'Field trips and cattle training that build real-world skills.' },
+    { icon: 'business_center', title: 'Entrepreneurship', text: 'Business and entrepreneurship skills for self-reliance.' },
   ];
 
   news = [

@@ -1,5 +1,12 @@
+
 export interface AdmissionResponse {
   id?: number;
+  admissionId?: number;
+  applicationNumber?: string;
+  registrationNumber?: string | null;
+  status?: string;
+  message?: string;
+  approvalEmailSent?: boolean;
   [key: string]: unknown;
 }
 
@@ -52,8 +59,13 @@ export interface Sponsor {
 }
 
 export interface Course {
+  headOfDepartment?: string;
   id: string;
   name: string;
+  type?: string;
+  nature?: string;
+  active?: boolean;
+  free?: boolean;
 }
 
 export interface CourseSelection {
@@ -75,18 +87,41 @@ export interface DraftPersonalInfo {
   contactAddress?: string | null;
 }
 
+export interface SubmittedEducation extends Partial<EducationRow> {
+  examinationType?: ExaminationType | null;
+  examinationYear?: number | null;
+  points?: string | null;
+  averageGrade?: string | null;
+  verificationStatus?: string | null;
+  subjectResults?: string | null;
+}
+
+export interface SelectedProgramme {
+  priorityOrder?: number;
+  selectedAt?: string;
+  course?: { id?: number | string; courseName?: string; courseType?: string } | null;
+}
+
 export interface AdmissionSummary {
-  admissionId?: number;
+  id?: number | string;
+  admissionId?: number | string;
   applicationNumber?: string;
+  registrationNumber?: string | null;
+
   personalInfo?: DraftPersonalInfo | null;
+
   currentStep?: string | null;
   current_step?: string | null;
   status?: string | null;
+
+  createdAt?: string | null;
+  attachmentTypes?: string[];
   submittedAt?: string | null;
-  nextOfKin?: unknown;
-  educationBackgrounds?: unknown[] | null;
-  sponsor?: unknown;
-  selectedCourses?: unknown[] | null;
+
+  nextOfKin?: Partial<NextOfKin> | null;
+  educationBackgrounds?: SubmittedEducation[] | null;
+  sponsor?: Partial<Sponsor> | null;
+  selectedCourses?: SelectedProgramme[] | null;
 
   hasSponsor?: boolean;
   agreeTermsOfDides?: boolean;
@@ -94,7 +129,50 @@ export interface AdmissionSummary {
   decisionAt?: string | null;
   decisionBy?: string | null;
   decisionReason?: string | null;
+
   confirmedAt?: string | null;
   confirmationCode?: string | null;
+}
 
+// ========================================
+// NECTA EXAMINATION RESULTS
+// ========================================
+
+export type ExaminationType =
+  | 'PSLE'
+  | 'FTNA'
+  | 'QT'
+  | 'CSEE'
+  | 'ACSEE';
+
+export interface NectaResultRequest {
+  examinationType: ExaminationType;
+  examinationNumber: string;
+  examinationYear: number;
+}
+
+export interface NectaSubjectResult {
+  subject: string;
+  grade: string;
+}
+
+export interface NectaResultResponse {
+  found: boolean;
+  verified: boolean;
+  verificationStatus: string;
+  message: string;
+
+  examinationType: ExaminationType;
+  examinationNumber: string;
+  examinationYear: number;
+
+  schoolName: string | null;
+  division: string | null;
+  points: string | null;
+  averageGrade: string | null;
+
+  subjects: NectaSubjectResult[];
+
+  source: string;
+  sourceUrl: string | null;
 }

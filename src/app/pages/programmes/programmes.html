@@ -1,1 +1,27 @@
-<p>programmes works!</p>
+<section class="container programme-page">
+  <header class="workspace-heading">
+    <div><h1>Study programmes</h1><p>Explore certificate, diploma and professional training in Dodoma.</p></div>
+    <a routerLink="/portal/forms" class="work-button secondary">Entry requirements</a>
+  </header>
+  <div class="programme-grid">
+    @for (programme of programmes; track programme.id) {
+      <article class="work-panel flush programme-card" [id]="programme.id">
+        @if (!unavailableImages.has(programme.id)) {
+          <img [src]="programme.image" alt="" (error)="unavailableImages.add(programme.id)">
+        }
+        <div class="programme-content">
+          <h2>{{ programme.department }}</h2>
+          <p>{{ programme.description }}</p>
+          <h3>Qualifications</h3>
+          <ul class="work-tag-list">
+            @for (level of programme.qualifications; track level) { <li>{{ level }}</li> }
+          </ul>
+        </div>
+      </article>
+    }
+  </div>
+  <section class="work-panel programme-next">
+    <div><h2>Apply for admission</h2><p>Current programme choices are listed in the application form.</p></div>
+    <a routerLink="/portal/apply" class="work-button">Start application</a>
+  </section>
+</section>

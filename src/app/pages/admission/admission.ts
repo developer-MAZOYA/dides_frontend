@@ -1,45 +1,61 @@
+import { TitleCasePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormArray, FormGroup, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Observable, finalize } from 'rxjs';
+import { AddressFields } from '../../components/address-fields/address-fields';
 import { AdmissionService } from '../../services/admission.service';
 import {
   AdmissionSummary,
   Course,
   EducationRow,
+  NectaResultResponse,
+  SubmittedEducation,
   PersonalInfo,
 } from '../../models/admission.models';
 
-type StepKey = 'start' | 'personal' | 'kin' | 'education' | 'sponsor' | 'courses' | 'review';
+import { MatIconModule } from '@angular/material/icon';
+import { admissionSteps, applicationStatus, draftStep, type AdmissionStep } from '../../models/admission-progress';
 
-const STEPS: StepKey[] = ['start', 'personal', 'kin', 'education', 'sponsor', 'courses', 'review'];
+const STEPS = admissionSteps.map(step => step.key);
 
 @Component({
   selector: 'app-admission',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AddressFields, TitleCasePipe, MatIconModule],
   templateUrl: './admission.html',
   styleUrl: './admission.scss',
 })
 export class AdmissionComponent implements OnInit {
+  private savedEducation: SubmittedEducation[] = [];
+
+  readonly currentYear = new Date().getFullYear();
+  readonly nectaLoading = signal<number | null>(null);
+  readonly nectaResults = signal<Partial<Record<number, NectaResultResponse>>>({});
+  readonly nectaErrors = signal<Partial<Record<number, string>>>({});
+
   private fb = inject(FormBuilder).nonNullable;
   private api = inject(AdmissionService);
   private route = inject(ActivatedRoute);
 
-  readonly steps = STEPS;
-  readonly labels: Record<StepKey, string> = {
-    start: 'Start',
-    personal: 'Personal',
-    kin: 'Next of kin',
-    education: 'Education',
-    sponsor: 'Sponsor',
-    courses: 'Courses',
-    review: 'Review',
-  };
+  readonly steps = admissionSteps;
+  readonly checkpoint = signal<AdmissionStep>('start');
+  readonly checkpointIndex = computed(() => STEPS.indexOf(this.checkpoint()));
+  readonly savedNotice = signal('');
+  readonly savedEmail = signal('');
 
   readonly maritalOptions = ['SINGLE', 'MARRIED', 'DIVORCED', 'WIDOWED'];
   readonly sexOptions = ['MALE', 'FEMALE'];
-  readonly qualificationOptions = ['PSLE', 'CSEE', 'ACSEE'];
+  readonly examinationOptions = [
+    { value: 'PSLE', label: 'Primary school — Standard Seven' },
+    { value: 'FTNA', label: 'Form Two National Assessment (FTNA)' },
+    { value: 'QT', label: 'Qualifying Test (QT)' },
+    { value: 'CSEE', label: 'Secondary school — Form IV' },
+    { value: 'ACSEE', label: 'Advanced secondary school — Form VI' },
+    { value: 'NTA4', label: 'NACTVET — Basic Technician Certificate (NTA 4)' },
+    { value: 'NTA5', label: 'NACTVET — Technician Certificate (NTA 5)' },
+    { value: 'NTA6', label: 'NACTVET — Ordinary Diploma (NTA 6)' },
+  ];
   readonly sponsorTypes = [
     { value: 'government', label: 'Government' },
     { value: 'private', label: 'Private company' },
@@ -97,7 +113,7 @@ export class AdmissionComponent implements OnInit {
   // State
   admissionId = signal<number | null>(null);
   applicationNumber = signal<string | null>(null);
-  currentStep = signal<StepKey>('start');
+  currentStep = signal<AdmissionStep>('start');
   hasSponsor = signal<boolean | null>(null);
   courses = signal<Course[]>([]);
   selectedCourseIds = signal<string[]>([]);
@@ -109,11 +125,10 @@ export class AdmissionComponent implements OnInit {
 
   stepIndex = computed(() => STEPS.indexOf(this.currentStep()));
 
-  selectedNames = computed(() =>
-    this.courses()
-      .filter(c => this.selectedCourseIds().includes(c.id))
-      .map(c => c.name),
-  );
+  selectedNames = computed(() => {
+    const names = new Map(this.courses().map(course => [course.id, course.name]));
+    return this.selectedCourseIds().map(id => names.get(id)).filter(name => name != null);
+  });
 
   get rows(): FormArray {
     return this.educationForm.controls.rows as FormArray;
@@ -134,7 +149,7 @@ export class AdmissionComponent implements OnInit {
     });
 
     // Opened from "Continue application" on the status page
-    const email = this.route.snapshot.queryParamMap.get('email');
+    const email = this.route.snapshot.queryParamMap.get('email') ?? history.state?.applicationEmail;
     if (email) {
       this.resumeForm.patchValue({ email });
       this.resume();
@@ -144,7 +159,7 @@ export class AdmissionComponent implements OnInit {
   // Continue a draft
 
   resume() {
-    if (!this.valid(this.resumeForm)) return;
+    if (this.saving() || !this.valid(this.resumeForm)) return;
     const email = this.normaliseEmail(this.resumeForm.getRawValue().email);
 
     this.saving.set(true);
@@ -172,8 +187,7 @@ export class AdmissionComponent implements OnInit {
       return;
     }
 
-    const status = String(res.status ?? '').toUpperCase();
-    if (res.submittedAt || status.includes('SUBMIT')) {
+    if (applicationStatus(res) !== 'DRAFT') {
       this.error.set('This application has already been submitted and cannot be edited here.');
       return;
     }
@@ -186,6 +200,7 @@ export class AdmissionComponent implements OnInit {
 
     this.admissionId.set(id);
     this.applicationNumber.set(res.applicationNumber ?? null);
+    this.savedEmail.set(res.personalInfo?.email ?? this.resumeForm.getRawValue().email);
 
     // Restore personal details, converting the backend timestamp to yyyy-MM-dd
     const p = res.personalInfo;
@@ -205,49 +220,37 @@ export class AdmissionComponent implements OnInit {
       });
     }
 
-    // Restore course selections as strings so large IDs are not rounded
-    const picked = (res.selectedCourses ?? []) as Array<Record<string, unknown>>;
-    const pickedIds = picked
-      .map(c => String(c['id'] ?? c['courseId'] ?? c['course_id'] ?? ''))
-      .filter(id => id !== '');
+    const pickedIds = [...(res.selectedCourses ?? [])]
+      .sort((a, b) => (a.priorityOrder ?? 99) - (b.priorityOrder ?? 99))
+      .map(choice => String(choice.course?.id ?? ''))
+      .filter(Boolean);
     this.selectedCourseIds.set(pickedIds);
 
-    if (res.sponsor) {
-      this.hasSponsor.set(true);
+    this.savedEducation = res.educationBackgrounds ?? [];
+    this.rows.clear();
+    this.nectaResults.set({});
+    this.nectaErrors.set({});
+    for (const qualification of this.savedEducation) {
+      const row = this.newEduRow();
+      row.patchValue({
+        qualificationType: qualification.qualificationType,
+        fromYear: qualification.fromYear,
+        toYear: qualification.toYear,
+        indexNumber: qualification.indexNumber,
+        schoolName: qualification.schoolName ?? '',
+      });
+      this.rows.push(row);
     }
+    if (!this.rows.length) this.rows.push(this.newEduRow());
+    this.kinForm.reset(res.nextOfKin ?? {});
+    this.sponsorForm.reset(res.sponsor ?? {});
+    const next = draftStep(res);
+    this.hasSponsor.set(res.sponsor ? true : STEPS.indexOf(next) > STEPS.indexOf('sponsor') ? false : null);
 
     this.resumeForm.reset();
-    this.go(this.nextStepFor(res));
-  }
-
-  /** Decides which step to open. Uses the saved step if the backend has one, otherwise infers it from saved data. */
-  private nextStepFor(res: AdmissionSummary): StepKey {
-    const explicit = res.currentStep ?? res.current_step;
-    if (explicit) {
-      return this.stepAfter(explicit);
-    }
-
-    const p = res.personalInfo;
-    const personalDone = !!(p?.sex && p?.dateOfBirth && p?.homeAddress);
-    if (!personalDone) return 'personal';
-    if (!res.nextOfKin) return 'kin';
-    if (!res.educationBackgrounds?.length) return 'education';
-    // Sponsor is optional: only ask for it if the applicant has not already skipped it
-    if (!res.sponsor && this.hasSponsor() !== false) return 'sponsor';
-    if (!res.selectedCourses?.length) return 'courses';
-    return 'review';
-  }
-
-  /** Maps a saved step name to the step the applicant should fill next. */
-  private stepAfter(raw: string): StepKey {
-    const s = raw.toUpperCase().replace(/[^A-Z]/g, '');
-
-    if (s.includes('REVIEW') || s.includes('COURSE')) return 'review';
-    if (s.includes('SPONSOR')) return 'courses';
-    if (s.includes('EDUC')) return 'sponsor';
-    if (s.includes('KIN')) return 'education';
-    if (s.includes('PERSONAL')) return 'kin';
-    return 'personal';
+    this.checkpoint.set(next);
+    this.savedNotice.set('Draft restored');
+    this.go(next);
   }
 
   private toDateInput(value: string | null | undefined): string {
@@ -257,16 +260,21 @@ export class AdmissionComponent implements OnInit {
 
   // Navigation
 
+  jumpBack(step: AdmissionStep): void {
+    if (!this.saving() && this.nectaLoading() === null && STEPS.indexOf(step) < this.stepIndex()) this.go(step);
+  }
+
   back() {
-    if (this.stepIndex() > 0) {
+    if (!this.saving() && this.nectaLoading() === null && this.stepIndex() > 1) {
       this.go(STEPS[this.stepIndex() - 1]);
     }
   }
 
-  private go(step: StepKey) {
+  private go(step: AdmissionStep) {
     this.error.set(null);
     this.coursesOpen.set(false);
     this.currentStep.set(step);
+    requestAnimationFrame(() => document.getElementById('application-section')?.focus());
   }
 
   // Step actions
@@ -285,7 +293,7 @@ export class AdmissionComponent implements OnInit {
       this.admissionId.set(id);
       this.applicationNumber.set((res as unknown as AdmissionSummary).applicationNumber ?? null);
       this.personalForm.patchValue(body);
-      this.go('personal');
+      this.advance(res);
     });
   }
 
@@ -311,7 +319,7 @@ export class AdmissionComponent implements OnInit {
       contactAddress: v.contactAddress,
     };
 
-    this.run(this.api.personalInfo(id, body), () => this.go('kin'));
+    this.run(this.api.personalInfo(id, body), res => this.advance(res));
   }
 
   saveKin() {
@@ -319,30 +327,137 @@ export class AdmissionComponent implements OnInit {
     const id = this.requireId();
     if (id === null) return;
 
-    this.run(this.api.nextOfKin(id, this.kinForm.getRawValue()), () => this.go('education'));
+    this.run(this.api.nextOfKin(id, this.kinForm.getRawValue()), res => this.advance(res));
   }
 
-  addRow() {
+  addRow(): void {
+    if (this.rows.length >= 3 || this.nectaLoading() !== null || this.saving()) return;
     this.rows.push(this.newEduRow());
   }
 
-  removeRow(index: number) {
+  removeRow(index: number): void {
+    if (this.rows.length <= 1 || this.nectaLoading() !== null || this.saving()) return;
     this.rows.removeAt(index);
+    this.nectaResults.update(results => this.reindexAfterRemoval(results, index));
+    this.nectaErrors.update(errors => this.reindexAfterRemoval(errors, index));
+  }
+
+  private reindexAfterRemoval<T>(entries: Partial<Record<number, T>>, removed: number) {
+    return Object.fromEntries(Object.entries(entries).flatMap(([key, value]) => {
+      const index = Number(key);
+      return index === removed ? [] : [[index > removed ? index - 1 : index, value]];
+    }));
+  }
+
+  examinationPlaceholder(type: string): string {
+    if (type === 'PSLE') return 'PS0000000-0001';
+    return type === 'QT' ? 'M0104/0001' : 'S0000/0001';
+  }
+
+  clearNecta(index: number): void {
+    this.nectaResults.update(results => ({ ...results, [index]: undefined }));
+    this.nectaErrors.update(errors => ({ ...errors, [index]: undefined }));
+  }
+
+  retrieveNecta(index: number): void {
+    if (this.nectaLoading() !== null || this.saving()) return;
+
+    const row = this.rows.at(index);
+    const { qualificationType, indexNumber, toYear } = row.getRawValue();
+    const examinationType = qualificationType === 'CPEE' ? 'PSLE' : qualificationType;
+    const examinationNumber = String(indexNumber ?? '').trim().toUpperCase();
+    const examinationYear = Number(toYear);
+
+    this.clearNecta(index);
+    const showError = (message: string) => {
+      this.nectaErrors.update(errors => ({ ...errors, [index]: message }));
+    };
+
+    if (examinationType !== 'PSLE' && examinationType !== 'CSEE' && examinationType !== 'ACSEE'
+        && examinationType !== 'FTNA' && examinationType !== 'QT') {
+      showError('Select your examination type.');
+      return;
+    }
+    if (!examinationNumber) {
+      showError('Enter your examination number.');
+      return;
+    }
+    if (!Number.isInteger(examinationYear) || examinationYear < 1980 || examinationYear > this.currentYear) {
+      showError('Enter a valid examination year.');
+      return;
+    }
+
+    this.nectaLoading.set(index);
+    row.disable({ emitEvent: false });
+    this.api.retrieveNectaResults({
+      examinationType,
+      examinationNumber,
+      examinationYear,
+    }).pipe(
+      finalize(() => {
+        row.enable({ emitEvent: false });
+        this.nectaLoading.set(null);
+      }),
+    ).subscribe({
+      next: result => {
+        if (!result.found) {
+          showError(result.message);
+          return;
+        }
+
+        row.patchValue({
+          indexNumber: result.examinationNumber,
+          toYear: result.examinationYear,
+        });
+        this.nectaResults.update(results => ({ ...results, [index]: result }));
+      },
+      error: (err: HttpErrorResponse) => {
+        showError(this.messageOf(err));
+      },
+    });
   }
 
   saveEducation() {
+    if (this.nectaLoading() !== null || this.saving()) return;
     if (!this.valid(this.educationForm)) return;
     const id = this.requireId();
     if (id === null) return;
 
-    const rows = this.rows.getRawValue() as EducationRow[];
+    if (this.rows.getRawValue().some(row => row.qualificationType.startsWith('NTA') && !row.schoolName.trim())) {
+      this.error.set('Enter the awarding institution for each NACTVET certificate.');
+      return;
+    }
+    const results = this.nectaResults();
+    const rows: SubmittedEducation[] = (this.rows.getRawValue() as EducationRow[]).map((row, index) => {
+      const result = results[index];
+      if (result) return {
+        ...row,
+        schoolName: result.schoolName ?? '',
+        country: 'Tanzania',
+        division: result.division || result.averageGrade || '',
+        examinationType: result.examinationType,
+        examinationYear: result.examinationYear,
+        points: result.points,
+        averageGrade: result.averageGrade,
+        subjectResults: JSON.stringify(result.subjects),
+      };
+      const saved = this.savedEducation.find(item =>
+        item.qualificationType === row.qualificationType && item.indexNumber === row.indexNumber && item.toYear === row.toYear);
+      return {
+        ...saved, ...row,
+        schoolName: row.qualificationType.startsWith('NTA') ? row.schoolName?.trim() : saved?.schoolName,
+      };
+    });
 
-    if (rows.some(r => r.toYear < r.fromYear)) {
+    if (rows.some(r => (r.toYear ?? 0) < (r.fromYear ?? 0))) {
       this.error.set('End year cannot be earlier than start year.');
       return;
     }
 
-    this.run(this.api.education(id, rows), () => this.go('sponsor'));
+    this.run(this.api.education(id, rows), res => {
+      this.savedEducation = rows;
+      this.advance(res);
+    });
   }
 
  saveSponsor() {
@@ -364,18 +479,18 @@ export class AdmissionComponent implements OnInit {
     },
   };
 
-  this.run(this.api.sponsor(id, body), () => {
+  this.run(this.api.sponsor(id, body), res => {
     this.hasSponsor.set(true);
-    this.go('courses');
+    this.advance(res);
   });
 }
 
 skipSponsor() {
   const id = this.requireId();
   if (id === null) return;
-  this.run(this.api.sponsor(id, { hasSponsor: false, sponsor: null }), () => {
+  this.run(this.api.sponsor(id, { hasSponsor: false, sponsor: null }), res => {
     this.hasSponsor.set(false);
-    this.go('courses');
+    this.advance(res);
   });
 }
 
@@ -398,6 +513,8 @@ skipSponsor() {
   }
 
   saveCourses() {
+    const eligible = new Set([...this.eligibleCourses('NTA'), ...this.eligibleCourses('VETA')].map(course => course.id));
+    this.selectedCourseIds.update(ids => ids.filter(id => eligible.has(id)));
     if (this.selectedCourseIds().length === 0) {
       this.error.set('Select at least one course.');
       return;
@@ -407,11 +524,44 @@ skipSponsor() {
 
     this.run(
       this.api.courses(id, { selectedCourseIds: this.selectedCourseIds() }),
-      () => this.go('review'),
+      res => this.advance(res),
     );
   }
 
   // Review and submit
+
+  readonly attachments = signal<Record<string, File>>({});
+  readonly documentLabels: Record<string, string> = {
+    BIRTH: 'Birth certificate', CSEE: 'Form IV certificate', ACSEE: 'Form VI certificate',
+    NTA4: 'Basic Technician Certificate', NTA5: 'Technician Certificate', NTA6: 'Ordinary Diploma certificate',
+  };
+
+  requiredDocuments(): string[] {
+    const levels = new Set(this.rows.getRawValue().map(row => row.qualificationType));
+    if (levels.has('ACSEE')) levels.add('CSEE');
+    return ['BIRTH', ...Object.keys(this.documentLabels).filter(type => levels.has(type))];
+  }
+
+  setDocument(type: string, input: HTMLInputElement): void {
+    this.attachments.update(current => {
+      const next = { ...current };
+      delete next[type];
+      const file = input.files?.[0];
+      if (file) next[type] = file;
+      return next;
+    });
+  }
+
+  eligibleCourses(category: 'NTA' | 'VETA'): Course[] {
+    const levels = this.rows.getRawValue().map(row => row.qualificationType);
+    const diploma = levels.some(level => ['ACSEE', 'NTA4', 'NTA5', 'NTA6'].includes(level));
+    return this.courses().filter(course => {
+      const type = course.type?.trim().toUpperCase();
+      return category === 'VETA'
+        ? type === 'VETA' || type === 'SHORT'
+        : (type === 'DIPLOMA' && diploma) || (type === 'CERTIFICATE' && (diploma || levels.includes('CSEE')));
+    });
+  }
 
   submit() {
     if (!this.termsAccepted()) {
@@ -422,13 +572,31 @@ skipSponsor() {
     const id = this.requireId();
     if (id === null) return;
 
+    const documents = new FormData();
+    documents.append('application', new Blob([JSON.stringify({ agreeTermsOfDides: true })], { type: 'application/json' }));
+    for (const type of this.requiredDocuments()) {
+      const file = this.attachments()[type];
+      if (!file || !file.size || file.size > 2 * 1024 * 1024 || !file.name.toLowerCase().endsWith('.pdf')) {
+        this.error.set(`Upload the ${this.documentLabels[type]} as a PDF of at most 2 MB.`);
+        return;
+      }
+      documents.append(type, file);
+    }
     this.run(this.api.validate(id), valid => {
       if (!valid) {
         this.error.set('Some sections are incomplete. Please review each step before submitting.');
         return;
       }
-      this.run(this.api.submit(id, { agreeTermsOfDides: true }), () => this.completed.set(true));
+      this.run(this.api.submit(id, documents), () => this.completed.set(true));
     });
+  }
+
+  private advance(response: AdmissionSummary): void {
+    const next = draftStep(response);
+    this.checkpoint.set(next);
+    this.savedNotice.set('Changes saved');
+    this.savedEmail.set(response.personalInfo?.email ?? this.savedEmail());
+    this.go(next);
   }
 
   // Helpers
@@ -441,12 +609,10 @@ skipSponsor() {
   private newEduRow(): FormGroup {
     return this.fb.group({
       qualificationType: ['', Validators.required],
-      fromYear: [0, [Validators.required, Validators.min(1900)]],
-      toYear: [0, [Validators.required, Validators.min(1900)]],
-      schoolName: ['', Validators.required],
-      country: ['Tanzania', Validators.required],
-      division: ['', Validators.required],
+      fromYear: [null, [Validators.required, Validators.min(1900), Validators.max(this.currentYear)]],
+      toYear: [null, [Validators.required, Validators.min(1980), Validators.max(this.currentYear)]],
       indexNumber: ['', Validators.required],
+      schoolName: [''],
     });
   }
 
@@ -457,7 +623,8 @@ skipSponsor() {
   private valid(form: FormGroup): boolean {
     if (form.invalid) {
       form.markAllAsTouched();
-      this.error.set('Please fill in all required fields.');
+      this.error.set('Complete the highlighted fields to continue.');
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.application-panel .ng-invalid[formControlName]')?.focus());
       return false;
     }
     this.error.set(null);
@@ -495,6 +662,7 @@ skipSponsor() {
   }
 
   private run<T>(request: Observable<T>, onSuccess: (res: T) => void) {
+    if (this.saving()) return;
     this.saving.set(true);
     this.error.set(null);
 
@@ -514,7 +682,7 @@ skipSponsor() {
     console.error('Admission request failed:', err.status, err.url, err.error);
 
     if (err.status === 0) {
-      return 'Cannot reach the server. Check that the backend is running on port 9090 and that CORS allows http://localhost:4200.';
+      return 'The admissions service is unavailable. Your current entries are still here. Please try again.';
     }
 
     const body = err.error;
@@ -530,6 +698,6 @@ skipSponsor() {
       }
     }
 
-    return `Server returned ${err.status} ${err.statusText || ''} for ${err.url}. Check the backend console for the cause.`;
+    return 'The request could not be completed. Please try again.';
   }
 }

@@ -1,0 +1,102 @@
+<header class="workspace-heading">
+  <div><h1>User management</h1><p>Find accounts and manage role-based access.</p></div>
+  <div class="work-actions">
+    <button class="work-button secondary" type="button" (click)="load()" [disabled]="loading() || saving()">Refresh</button>
+    @if (canCreate()) { <button class="work-button" type="button" (click)="open()" [disabled]="saving()">Create account</button> }
+  </div>
+</header>
+@if (error()) { <p class="work-alert" role="alert">{{ error() }}</p> }
+@if (notice()) { <p class="work-success" role="status">{{ notice() }}</p> }
+
+<div class="work-stack">
+  @if (creating() || selected()) {
+    <section class="work-panel work-stack">
+      <div class="work-actions">
+        <h2>{{ creating() ? 'New account' : nameOf(selected()!) }}</h2>
+        <button class="work-button secondary" type="button" (click)="close()" [disabled]="saving()">Close</button>
+      </div>
+      @if (creating() || (editing() && canUpdate())) {
+        <form class="work-stack" (ngSubmit)="save()">
+          <div class="work-fields">
+            <label>First name<input required name="firstname" [(ngModel)]="form.firstname" autocomplete="given-name"></label>
+            <label>Last name<input required name="lastname" [(ngModel)]="form.lastname" autocomplete="family-name"></label>
+            <label>Email<input required name="email" type="email" [(ngModel)]="form.email" autocomplete="email"></label>
+            <label>{{ creating() ? 'Password' : 'New password (optional)' }}<input name="password" type="password" [required]="creating()" [(ngModel)]="form.password" autocomplete="new-password"></label>
+            @if (creating()) {
+              <label>Role<select name="role" [(ngModel)]="form.role">
+                @for (role of roles; track role) { <option [value]="role">{{ roleLabel(role) }}</option> }
+              </select></label>
+            }
+          </div>
+          <div><button class="work-button" type="submit" [disabled]="saving()">{{ creating() ? 'Save new account' : 'Save details' }}</button></div>
+        </form>
+      } @else if (selected(); as user) {
+        <dl class="detail-grid">
+          <div><dt>Email</dt><dd>{{ user['email'] }}</dd></div>
+          <div><dt>Role</dt><dd>{{ roleLabel(roleOf(user)) }}</dd></div>
+          @if (user['registrationNumber']) { <div><dt>Registration</dt><dd>{{ user['registrationNumber'] }}</dd></div> }
+        </dl>
+      }
+      @if (editing() && canManageRoles() && selected(); as user) {
+        <div class="work-fields">
+          <label>Account role<select [ngModel]="roleDraft()" (ngModelChange)="roleDraft.set($event)" [disabled]="saving()">
+            @for (role of roles; track role) { <option [value]="role">{{ roleLabel(role) }}</option> }
+          </select></label>
+        </div>
+        <div><button class="work-button secondary" type="button" (click)="saveRole()" [disabled]="saving() || roleDraft() === roleOf(user)">Update role</button></div>
+        @if (roleOf(user) !== 'ADMIN' && roleOf(user) !== 'STUDENT') {
+          <fieldset class="work-stack" [disabled]="saving()">
+            <legend>Staff permissions</legend>
+            <p>Grant or remove individual permissions. Role defaults are marked below.</p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem;">
+              @for (permission of permissionOptions(); track permission) {
+                <label>
+                  <input type="checkbox" [checked]="permissionDraft().includes(permission)"
+                    (change)="togglePermission(permission, $any($event.target).checked)">
+                  {{ permission.replaceAll('_', ' ').toLowerCase() }}
+                  @if (rolePermissions(user).includes(permission)) { <small> · Role default</small> }
+                </label>
+              }
+            </div>
+            <div class="work-actions">
+              <button class="work-button" type="button" (click)="savePermissions()" [disabled]="!permissionOptions().length">Save permissions</button>
+              <button class="work-button secondary" type="button" (click)="permissionDraft.set(rolePermissions(user))">Select role defaults</button>
+            </div>
+          </fieldset>
+        }
+      }
+    </section>
+  }
+
+  <section class="work-panel flush">
+    <div class="work-toolbar">
+      <label>Find users<input type="search" placeholder="Name, email or registration" [ngModel]="query()" (ngModelChange)="query.set($event)"></label>
+      <label>Role<select [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)">
+        <option value="">All roles</option>
+        @for (role of roles; track role) { <option [value]="role">{{ roleLabel(role) }}</option> }
+      </select></label>
+    </div>
+    <div class="work-table-wrap"><table class="work-table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+        @for (user of filtered(); track user.id) {
+          <tr><th scope="row">{{ nameOf(user) }}</th><td>{{ user['email'] || '—' }}</td>
+            <td>{{ roleLabel(roleOf(user)) }}</td>
+            <td>
+              <button class="work-button secondary" type="button" [matMenuTriggerFor]="userActions"
+                [attr.aria-label]="'Actions for ' + nameOf(user)" [disabled]="saving()">Actions ▾</button>
+              <mat-menu #userActions="matMenu">
+                <button mat-menu-item (click)="open(user, false)">View account</button>
+                @if (canUpdate() || canManageRoles()) {
+                  <button mat-menu-item (click)="open(user)">{{ canUpdate() ? 'Edit account' : 'Manage role' }}</button>
+                }
+                @if (canDelete(user)) { <button mat-menu-item (click)="delete(user)">Delete account</button> }
+              </mat-menu>
+            </td></tr>
+        } @empty {
+          <tr><td colspan="4">{{ loading() ? 'Loading accounts…' : 'No accounts match these filters.' }}</td></tr>
+        }
+      </tbody>
+    </table></div>
+  </section>
+</div>
