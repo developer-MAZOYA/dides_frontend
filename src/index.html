@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <base href="/" />
     <script src="/dides-config.js"></script>
+    <script>
+      try {
+        const theme = localStorage.getItem('dides.theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <title>DIDES | Dodoma Institute of Development and Entrepreneurship Studies</title>
     <meta
       name="description"

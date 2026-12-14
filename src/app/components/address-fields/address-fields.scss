@@ -31,14 +31,14 @@ input {
   padding: 0.45rem 0.65rem;
   border: 1px solid #cbd8e8;
   border-radius: 0.5rem;
-  background: white;
+  background: var(--surface);
   color: inherit;
   font: inherit;
 }
 
 select:disabled,
 input:disabled {
-  background: #f3f6fa;
+  background: var(--surface-muted);
 }
 
 .saved-address {

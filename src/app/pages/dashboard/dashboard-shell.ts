@@ -1,3 +1,4 @@
+import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,7 +10,7 @@ import { dashboardRoleLabel, homePathFor } from '../../services/session.store';
 
 @Component({
   selector: 'app-dashboard-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatIconModule],
+  imports: [ThemeToggleComponent, RouterOutlet, RouterLink, RouterLinkActive, MatIconModule],
   templateUrl: './dashboard-shell.html',
   styleUrl: './dashboard-shell.scss',
 })

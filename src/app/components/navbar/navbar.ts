@@ -1,3 +1,4 @@
+import { ThemeToggleComponent } from '../theme-toggle/theme-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -5,7 +6,7 @@ import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-navbar',
-  imports: [MatIconModule, RouterLink, RouterLinkActive],
+  imports: [ThemeToggleComponent, MatIconModule, RouterLink, RouterLinkActive],
   templateUrl: './navbar.html',
   styleUrl: './navbar.scss',
 })

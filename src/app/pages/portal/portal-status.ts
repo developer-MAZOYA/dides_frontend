@@ -122,15 +122,15 @@ import { admissionSteps, applicationStatus, draftStep } from '../../models/admis
     .search-row label { display: grid; flex: 1 1 15rem; gap: .4rem; font-weight: 650; }
     .search-row input {
       width: 100%; box-sizing: border-box; font: inherit; padding: .7rem .85rem;
-      border: 1px solid #b9ccd8; border-radius: 8px;
+      border: 1px solid var(--work-line); border-radius: 8px;
     }
-    .err { margin: 1rem 0 0; color: #9b1c1c; font-weight: 600; }
+    .err { margin: 1rem 0 0; color: var(--danger-text); font-weight: 600; }
     .result { margin-top: 1.25rem; }
     .result-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: start; }
     .result h2, .result h3 { margin: .2rem 0; color: var(--navy); }
     .label, .muted { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
     .badge { background: var(--sky); color: var(--deep); font-weight: 700; border-radius: 999px; padding: .4rem .8rem; }
-    .badge.done { background: var(--deep); color: white; }
+    .badge.done { background: var(--blue-fill); color: white; }
     .next-step {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem;
       border-radius: 12px; background: var(--sky); padding: 1rem; margin: 1.2rem 0 .7rem;
@@ -144,10 +144,10 @@ import { admissionSteps, applicationStatus, draftStep } from '../../models/admis
     .work-stack { margin-top: 1.25rem; }
     .confirmation-steps { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
     .confirmation-steps li { padding: .4rem .7rem; border-radius: 8px; background: var(--sky); color: var(--navy); }
-    .confirmation-steps [aria-current] { background: var(--deep); color: white; }
+    .confirmation-steps [aria-current] { background: var(--blue-fill); color: white; }
     .offer-access { margin-top: 1rem; margin-bottom: .65rem; }
     .code-field { display: grid; flex: 1 1 16rem; min-width: 0; gap: .35rem; font-weight: 700; }
-    .code-field input { width: 100%; box-sizing: border-box; font-family: monospace; padding: .65rem; border: 1px solid #b9ccd8; border-radius: 8px; }
+    .code-field input { width: 100%; box-sizing: border-box; font-family: monospace; padding: .65rem; border: 1px solid var(--work-line); border-radius: 8px; }
     @media (max-width: 600px) {
       .search-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
       .search-row label { min-width: 0; }

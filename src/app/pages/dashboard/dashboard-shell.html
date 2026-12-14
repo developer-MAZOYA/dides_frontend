@@ -41,6 +41,7 @@
         <span class="workspace-avatar" aria-hidden="true">{{ auth.displayName().slice(0, 1).toUpperCase() }}</span>
         <span><strong>{{ auth.displayName() }}</strong><small>{{ roleTitle() }}</small></span>
       </div>
+      <app-theme-toggle />
       <button class="work-button secondary" type="button" (click)="auth.logout()"><mat-icon>logout</mat-icon> Sign out</button>
     </header>
     <main class="workspace-main" id="workspace-content" tabindex="-1"><router-outlet /></main>

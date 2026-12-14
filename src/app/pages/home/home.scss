@@ -2,7 +2,7 @@
   max-width: 1200px;
   margin: 1.5rem auto 0;
   padding: 0.8rem 1.2rem;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--mid);
   color: var(--navy);
   border-radius: 12px;
@@ -13,7 +13,7 @@
   overflow: hidden;
 
   .badge {
-    background: var(--purple);
+    background: var(--purple-fill);
     color: #fff;
     font-weight: 700;
     padding: 0.2rem 0.7rem;
@@ -52,7 +52,7 @@
 }
 
 .vm-card {
-  background: #fff;
+  background: var(--surface);
   border-left: 5px solid var(--deep);
   padding: 1.3rem 1.5rem;
   border-radius: 12px;
@@ -80,7 +80,7 @@
 .program-card {
   flex: 0 0 300px;
   scroll-snap-align: start;
-  background: #fff;
+  background: var(--surface);
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 8px 22px rgba(42, 111, 158, 0.14);
@@ -122,7 +122,7 @@
 }
 
 .feature {
-  background: #fff;
+  background: var(--surface);
   border-radius: 16px;
   padding: 1.8rem 1.5rem;
   text-align: left;
@@ -152,7 +152,7 @@
 }
 
 .news-card {
-  background: #fff;
+  background: var(--surface);
   border-radius: 14px;
   padding: 1.6rem;
   border-left: 5px solid var(--purple);
@@ -217,7 +217,7 @@
 .program-card {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--surface);
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 8px 22px rgba(42, 111, 158, 0.14);

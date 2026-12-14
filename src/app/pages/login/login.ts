@@ -1,3 +1,4 @@
+import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -8,7 +9,7 @@ import { homePathFor } from '../../services/session.store';
 
 @Component({
   selector: 'app-login',
-  imports: [MatIconModule, ReactiveFormsModule, RouterLink],
+  imports: [ThemeToggleComponent, MatIconModule, ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

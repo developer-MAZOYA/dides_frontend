@@ -1,7 +1,7 @@
 .workspace-shell { min-height: 100dvh; background: var(--work-bg); color: var(--work-ink); display: grid; grid-template-columns: 248px minmax(0, 1fr); }
-.workspace-nav { position: sticky; top: 0; height: 100dvh; overflow: auto; display: flex; flex-direction: column; gap: 1.7rem; padding: 1.35rem 1rem; background: white; border-right: 1px solid var(--work-line); color: var(--navy); }
+.workspace-nav { position: sticky; top: 0; height: 100dvh; overflow: auto; display: flex; flex-direction: column; gap: 1.7rem; padding: 1.35rem 1rem; background: var(--surface); border-right: 1px solid var(--work-line); color: var(--navy); }
 .workspace-brand { padding: .2rem .35rem .95rem; border-bottom: 1px solid var(--work-line); display: flex; gap: .75rem; align-items: center; color: var(--navy); text-decoration: none; }
-.workspace-brand img { padding: 3px; background: #fff; border-radius: 9px; object-fit: contain; }
+.workspace-brand img { padding: 3px; background: var(--logo-plate); border-radius: 9px; object-fit: contain; }
 .workspace-brand strong { font-size: 1.08rem; letter-spacing: .08em; }
 .workspace-brand small, .workspace-identity small { display: block; color: inherit; opacity: .76; font-size: .75rem; }
 .workspace-nav nav { display: grid; gap: .35rem; }
@@ -10,12 +10,12 @@
 .workspace-nav nav a:hover, .back-site:hover { background: var(--pale); }
 .workspace-nav nav a.current { background: var(--sky); color: var(--navy); box-shadow: inset 3px 0 var(--brand-purple); }
 .back-site { margin-top: auto; }
-.workspace-bar { min-height: 66px; padding: .65rem clamp(1rem, 3vw, 2.5rem); background: white; border-bottom: 1px solid var(--work-line); display: flex; align-items: center; justify-content: end; gap: 1rem; }
+.workspace-bar { min-height: 66px; padding: .65rem clamp(1rem, 3vw, 2.5rem); background: var(--surface); border-bottom: 1px solid var(--work-line); display: flex; align-items: center; justify-content: end; gap: 1rem; }
 .workspace-identity { display: flex; align-items: center; min-width: 0; gap: .6rem; font-size: .85rem; overflow-wrap: anywhere; }
 .workspace-avatar { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--brand-pink-soft); color: var(--brand-purple-dark); }
 .workspace-main { width: min(100%, 1510px); margin-inline: auto; padding: clamp(1rem, 3vw, 2.5rem); }
 .menu-toggle, .nav-scrim { display: none; }
-.skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 70; transform: translateY(-150%); padding: .7rem 1rem; background: white; }
+.skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 70; transform: translateY(-150%); padding: .7rem 1rem; background: var(--surface); }
 .skip-link:focus { transform: none; }
 @media (max-width: 850px) {
   .workspace-shell { display: block; }

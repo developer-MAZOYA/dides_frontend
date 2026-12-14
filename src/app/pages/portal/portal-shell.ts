@@ -1,3 +1,4 @@
+import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle';
 
 import { Component, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -13,6 +14,7 @@ interface NavItem {
   selector: 'app-portal-shell',
   standalone: true,
   imports: [
+    ThemeToggleComponent,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -109,6 +111,7 @@ interface NavItem {
           </div>
 
           <div class="top-actions">
+            <app-theme-toggle />
 
             <a routerLink="/" class="back">
               <mat-icon>arrow_back</mat-icon>
@@ -163,7 +166,7 @@ interface NavItem {
       gap: 1.5rem;
       padding: 1.5rem 1.2rem;
       box-sizing: border-box;
-      background: #fff;
+      background: var(--surface);
       border-right: 1px solid var(--work-line);
       overflow-y: auto;
     }
@@ -182,7 +185,7 @@ interface NavItem {
         width: 54px;
         height: 54px;
         object-fit: contain;
-        background: #fff;
+        background: var(--surface);
         border-radius: 12px;
         padding: 5px;
         flex-shrink: 0;
@@ -230,7 +233,7 @@ interface NavItem {
         transition: all 0.2s ease;
 
         &:hover {
-          background: rgba(255, 255, 255, 0.65);
+          background: var(--surface-muted);
           transform: translateX(2px);
         }
 
@@ -276,7 +279,7 @@ interface NavItem {
     .side-help {
       margin-top: auto;
       padding: 1.2rem;
-      background: #fff;
+      background: var(--surface);
       border-radius: 14px;
       font-size: 0.9rem;
       box-shadow: 0 2px 10px rgba(25, 55, 75, .05);
@@ -341,7 +344,7 @@ interface NavItem {
       align-items: center;
       gap: 1rem;
       padding: 1rem 1.8rem;
-      background: #fff;
+      background: var(--surface);
       border-bottom: 1px solid var(--work-line);
       box-shadow: 0 2px 10px rgba(25, 55, 75, .05);
     }
