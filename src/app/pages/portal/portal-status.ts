@@ -85,11 +85,22 @@ import { admissionSteps, applicationStatus, draftStep } from '../../models/admis
             </ol>
             @if (offerCode(); as code) {
               <div class="next-step">
-                <div><small>Your confirmation code</small><h3 class="offer-code">{{ code }}</h3></div>
-                <button type="button" class="btn btn-outline" (click)="confirmation.controls.code.setValue(code)">Use this code</button>
+                <label class="code-field">Your confirmation code
+                  <input #codeField readonly [value]="code" (focus)="codeField.select()">
+                </label>
+                <div class="work-actions">
+                  <button type="button" class="btn btn-outline" (click)="copyCode(codeField)">{{ codeCopied() ? 'Copied' : 'Copy code' }}</button>
+                  <button type="button" class="btn btn-outline" (click)="confirmation.controls.code.setValue(code)">Use this code</button>
+                </div>
               </div>
             } @else {
-              <p>Open your private application link to see the code here, or enter the code from your admission email.</p>
+              <form class="search-row offer-access" [formGroup]="privateAccess" (ngSubmit)="showCode()">
+                <label for="private-offer-link">Private application link
+                  <input id="private-offer-link" formControlName="link" type="url" autocomplete="off" placeholder="Paste your private link">
+                </label>
+                <button type="submit" class="btn btn-primary" [disabled]="loading() || privateAccess.invalid">Show confirmation code</button>
+              </form>
+              <p class="muted">Use the link you saved when applying. If you don’t have one, ask the admissions office for your private link. You can also enter a code you already received.</p>
             }
             <form class="work-stack" [formGroup]="confirmation" (ngSubmit)="confirm(res)">
               <h3>Confirm admission</h3>
@@ -134,7 +145,9 @@ import { admissionSteps, applicationStatus, draftStep } from '../../models/admis
     .confirmation-steps { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
     .confirmation-steps li { padding: .4rem .7rem; border-radius: 8px; background: var(--sky); color: var(--navy); }
     .confirmation-steps [aria-current] { background: var(--deep); color: white; }
-    .offer-code { overflow-wrap: anywhere; }
+    .offer-access { margin-top: 1rem; margin-bottom: .65rem; }
+    .code-field { display: grid; flex: 1 1 16rem; min-width: 0; gap: .35rem; font-weight: 700; }
+    .code-field input { width: 100%; box-sizing: border-box; font-family: monospace; padding: .65rem; border: 1px solid #b9ccd8; border-radius: 8px; }
     @media (max-width: 600px) {
       .search-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
       .search-row label { min-width: 0; }
@@ -159,6 +172,33 @@ export class PortalStatusComponent {
   found = signal<AdmissionSummary | null>(null);
   checkedEmail = signal('');
   readonly offerCode = signal('');
+  readonly codeCopied = signal(false);
+  readonly privateAccess = this.fb.group({ link: ['', Validators.required] });
+
+  async copyCode(field: HTMLInputElement): Promise<void> {
+    field.focus();
+    field.select();
+    try {
+      await navigator.clipboard.writeText(field.value);
+      this.codeCopied.set(true);
+    } catch {
+      // The selected text can still be copied with the keyboard or native menu.
+    }
+  }
+
+  showCode(): void {
+    if (this.loading() || this.privateAccess.invalid) return;
+    const link = this.privateAccess.controls.link.value.trim();
+    try {
+      const url = new URL(link);
+      const token = new URLSearchParams(url.hash.slice(1)).get('offer');
+      if (!token || !['https:', 'http:'].includes(url.protocol)) throw new Error('Invalid offer link');
+      this.error.set(null);
+      this.openPrivateOffer(token);
+    } catch {
+      this.error.set('Paste the complete private application link, including the part after #.');
+    }
+  }
   readonly steps = admissionSteps;
   readonly status = computed(() => this.found() ? applicationStatus(this.found()!) : '');
   private readonly statusLabels: Record<string, string> = {
@@ -198,6 +238,8 @@ export class PortalStatusComponent {
     this.found.set(null);
     this.confirmation.reset();
     this.offerCode.set('');
+    this.codeCopied.set(false);
+    this.privateAccess.reset();
 
     this.api.findByEmail(email).subscribe({
       next: res => {
@@ -229,6 +271,8 @@ export class PortalStatusComponent {
       next: offer => {
         rememberApplicationAccess(offer.admissionId, token);
         this.offerCode.set(offer.confirmationCode ?? '');
+        this.codeCopied.set(false);
+        this.privateAccess.reset();
         const current = this.found();
         if (offer.email) {
           this.checkedEmail.set(offer.email);
