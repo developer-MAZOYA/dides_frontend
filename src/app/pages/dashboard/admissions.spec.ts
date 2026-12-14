@@ -45,6 +45,38 @@ describe('admissions workspace', () => {
     http.verify();
   });
 
+  it('resends approved offers from the list and keeps applications visible if sending fails', () => {
+    TestBed.configureTestingModule({
+      imports: [AdmissionsListComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { role: () => 'ADMIN', can: () => true } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdmissionsListComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(api).flush(JSON.stringify([
+      { ...submitted, status: 'APPROVED' }, { admissionId: 2, status: 'CONFIRMED' },
+    ]));
+    fixture.detectChanges();
+    const view: HTMLElement = fixture.nativeElement;
+    const buttons = view.querySelectorAll<HTMLButtonElement>('button[aria-label^="Resend admission email"]');
+    expect(buttons.length).toBe(1);
+    const url = api + '/' + submitted.admissionId + '/resend-approval-email';
+    buttons[0].click();
+    http.expectOne({ method: 'POST', url })
+      .flush({ message: 'Sender unavailable' }, { status: 502, statusText: 'Bad Gateway' });
+    fixture.detectChanges();
+    expect(view.textContent).toContain('Sender unavailable');
+    expect(view.querySelectorAll('tbody tr').length).toBe(2);
+    buttons[0].click();
+    http.expectOne({ method: 'POST', url }).flush({ message: 'Confirmation email sent.' });
+    fixture.detectChanges();
+    expect(view.textContent).toContain('Confirmation email sent for DIDES-42.');
+    http.verify();
+  });
+
   it('loads submitted sections and saves a rejection from the preview', () => {
     TestBed.configureTestingModule({
       imports: [AdmissionReviewComponent],

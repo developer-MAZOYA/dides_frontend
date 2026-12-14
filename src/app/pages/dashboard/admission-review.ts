@@ -94,7 +94,7 @@ export class AdmissionReviewComponent {
       error: response => {
         this.resending.set(false);
         if (this.reference() === reference) {
-          this.error.set(response.error?.error || response.error?.message || 'The confirmation email could not be sent.');
+          this.error.set(response.error?.message || response.error?.error || 'The confirmation email could not be sent.');
         }
       },
     });

@@ -3,6 +3,8 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdmissionSummary } from '../../models/admission.models';
+import { finalize } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
 import { AdmissionService } from '../../services/admission.service';
 import { ADMISSION_STATUSES, admissionId, admissionStatus, applicantName, programmeChoices } from './admission-view';
 
@@ -17,6 +19,12 @@ import { ADMISSION_STATUSES, admissionId, admissionStatus, applicantName, progra
 
     @if (error()) {
       <p class="work-alert" role="alert">{{ error() }}</p>
+    }
+    @if (resendError()) {
+      <p class="work-alert" role="alert">{{ resendError() }}</p>
+    }
+    @if (resendNotice()) {
+      <p class="work-success" role="status">{{ resendNotice() }}</p>
     }
     @if (loading()) {
       <p class="work-panel" role="status">Loading applications…</p>
@@ -45,7 +53,7 @@ import { ADMISSION_STATUSES, admissionId, admissionStatus, applicantName, progra
         @if (filtered().length) {
           <div class="work-table-wrap">
             <table class="work-table">
-              <thead><tr><th scope="col">Applicant</th><th scope="col">Reference</th><th scope="col">First choice</th><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col">Open</th></tr></thead>
+              <thead><tr><th scope="col">Applicant</th><th scope="col">Reference</th><th scope="col">First choice</th><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
               <tbody>
                 @for (application of visible(); track id(application)) {
                   <tr>
@@ -54,7 +62,17 @@ import { ADMISSION_STATUSES, admissionId, admissionStatus, applicantName, progra
                     <td>{{ programmes(application)[0]?.course?.courseName || '—' }}</td>
                     <td>{{ (application.submittedAt | date:'d MMM y') || '—' }}</td>
                     <td><span class="work-status" [attr.data-status]="state(application)">{{ state(application) | titlecase }}</span></td>
-                    <td><a [routerLink]="['/dashboard/admissions', id(application)]" [attr.aria-label]="'Preview application for ' + name(application)">Preview →</a></td>
+                    <td>
+                      <div class="work-actions">
+                        <a [routerLink]="['/dashboard/admissions', id(application)]" [attr.aria-label]="'Preview application for ' + name(application)">Preview →</a>
+                        @if (canResend(application)) {
+                          <button type="button" class="work-button secondary" [disabled]="resendingId() !== null"
+                            [attr.aria-label]="'Resend admission email for ' + name(application)" (click)="resend(application)">
+                            {{ resendingId() === id(application) ? 'Sending…' : 'Resend email' }}
+                          </button>
+                        }
+                      </div>
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -79,6 +97,7 @@ import { ADMISSION_STATUSES, admissionId, admissionStatus, applicantName, progra
 export class AdmissionsListComponent implements OnInit {
   private readonly api = inject(AdmissionService);
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
   readonly statuses = ADMISSION_STATUSES;
   readonly id = admissionId;
   readonly name = applicantName;
@@ -87,6 +106,9 @@ export class AdmissionsListComponent implements OnInit {
   readonly rows = signal<AdmissionSummary[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly resendingId = signal<string | null>(null);
+  readonly resendNotice = signal('');
+  readonly resendError = signal('');
   readonly query = signal('');
   readonly status = signal(this.route.snapshot.queryParamMap.get('status') ?? '');
   readonly sort = signal('newest');
@@ -123,6 +145,24 @@ export class AdmissionsListComponent implements OnInit {
   setStatus(status: string): void {
     this.status.set(status);
     this.page.set(1);
+  }
+
+  canResend(application: AdmissionSummary): boolean {
+    return admissionStatus(application) === 'APPROVED'
+      && this.auth.role() === 'ADMIN' && this.auth.can('ADMISSION_APPROVE');
+  }
+
+  resend(application: AdmissionSummary): void {
+    const id = admissionId(application);
+    if (!id || this.resendingId() !== null || !this.canResend(application)) return;
+
+    this.resendNotice.set('');
+    this.resendError.set('');
+    this.resendingId.set(id);
+    this.api.resendApprovalEmail(id).pipe(finalize(() => this.resendingId.set(null))).subscribe({
+      next: () => this.resendNotice.set(`Confirmation email sent for ${application.applicationNumber || applicantName(application)}.`),
+      error: response => this.resendError.set(response.error?.message || response.error?.error || 'The confirmation email could not be sent.'),
+    });
   }
 
   load(): void {
