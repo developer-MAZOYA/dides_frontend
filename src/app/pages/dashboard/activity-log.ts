@@ -1,3 +1,4 @@
+import { API_URL } from '../../api-url';
 import { HttpClient } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
@@ -90,7 +91,7 @@ export class ActivityLogComponent {
     this.loading.set(true);
     this.error.set('');
     const params = before ? { ...this.filters, before } : this.filters;
-    this.http.get<Activity[]>('http://localhost:9090/admin/activity', { params })
+    this.http.get<Activity[]>(`${API_URL}/admin/activity`, { params })
       .pipe(finalize(() => this.loading.set(false))).subscribe({
         next: entries => this.entries.set(entries),
         error: () => this.error.set('Activity could not be loaded.'),

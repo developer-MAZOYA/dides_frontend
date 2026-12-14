@@ -1,3 +1,4 @@
+import { API_URL } from '../api-url';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -27,7 +28,7 @@ interface GradingStudentProfile {
 export class AcademicService {
   private http = inject(HttpClient);
   private store = inject(SessionStore);
-  private api = 'http://localhost:9090/api';
+  private api = `${API_URL}/api`;
 
   private headers() {
     return new HttpHeaders({ 'Authorization': `Bearer ${this.store.token()}` });

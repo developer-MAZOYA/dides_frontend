@@ -1,9 +1,10 @@
+import { API_URL } from '../api-url';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { AppUser } from '../models/auth.models';
 
-const BACKEND = 'http://localhost:9090';
+const BACKEND = API_URL;
 
 /**
  * User IDs can exceed JavaScript's safe integer limit, so responses are read

@@ -1,3 +1,4 @@
+import { API_URL } from '../../api-url';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -49,7 +50,7 @@ interface CourseRow {
 })
 export class ShortCoursesComponent {
   private readonly http = inject(HttpClient);
-  private readonly base = 'http://localhost:9090/api/short-courses';
+  private readonly base = `${API_URL}/api/short-courses`;
   readonly staff = inject(ActivatedRoute).snapshot.data['staff'] === true;
   readonly rows = signal<CourseRow[]>([]);
   readonly error = signal('');

@@ -1,3 +1,4 @@
+import { API_URL } from '../api-url';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
@@ -6,7 +7,7 @@ export type AcademicDocumentType = 'ONGOING' | 'FINALIST' | 'TRANSCRIPT';
 @Injectable({ providedIn: 'root' })
 export class StudentReportsService {
   private readonly http = inject(HttpClient);
-  private readonly url = 'http://localhost:9090/api/student-reports';
+  private readonly url = `${API_URL}/api/student-reports`;
 
   statement(studentId: number, year: number) {
     return this.http.get(`${this.url}/${studentId}/statement`, {

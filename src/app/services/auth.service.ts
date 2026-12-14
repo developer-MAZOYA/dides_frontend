@@ -1,3 +1,4 @@
+import { API_URL } from '../api-url';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -5,7 +6,7 @@ import { Observable, map } from 'rxjs';
 import { LoginRequest, LoginResponse, Session } from '../models/auth.models';
 import { SessionStore, homePathFor, normaliseRoles, primaryRole } from './session.store';
 
-const BACKEND = 'http://localhost:9090';
+const BACKEND = API_URL;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

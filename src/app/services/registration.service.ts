@@ -1,3 +1,4 @@
+import { API_URL } from '../api-url';
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Subject, tap } from 'rxjs';
@@ -37,7 +38,7 @@ export interface Registration {
 @Injectable({ providedIn: 'root' })
 export class RegistrationService {
   private readonly http = inject(HttpClient);
-  private readonly url = 'http://localhost:9090/api/registration';
+  private readonly url = `${API_URL}/api/registration`;
   private readonly completion = new Subject<Registration>();
   readonly completed$ = this.completion.asObservable();
 

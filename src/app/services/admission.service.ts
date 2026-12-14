@@ -1,3 +1,4 @@
+import { API_URL } from '../api-url';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
@@ -33,7 +34,7 @@ interface ProgrammeConfiguration {
 export class AdmissionService {
   private http = inject(HttpClient);
 
-  private readonly backend = 'http://localhost:9090';
+  private readonly backend = API_URL;
   private readonly api = `${this.backend}/api/admissions`;
 
   getCourses(includeInactive = false): Observable<Course[]> {

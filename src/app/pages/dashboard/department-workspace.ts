@@ -1,3 +1,4 @@
+import { API_URL } from '../../api-url';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -33,21 +34,21 @@ export class DepartmentWorkspace {
   private readonly http = inject(HttpClient);
   private readonly academics = inject(AcademicService);
   private readonly admissions = inject(AdmissionService);
-  private readonly url = 'http://localhost:9090/api/departments';
+  private readonly url = `${API_URL}/api/departments`;
   readonly mode = inject(ActivatedRoute).snapshot.data['department'];
   readonly certificateQueue = signal<{ id: number; firstname: string; lastname: string; email: string; verified: boolean }[]>([]);
   readonly certificateError = signal('');
 
   loadCertificates(): void {
     this.certificateError.set('');
-    this.http.get<ReturnType<typeof this.certificateQueue>>('http://localhost:9090/api/registration/certificates').subscribe({
+    this.http.get<ReturnType<typeof this.certificateQueue>>(`${API_URL}/api/registration/certificates`).subscribe({
       next: rows => this.certificateQueue.set(rows),
       error: () => this.certificateError.set('Could not load students awaiting certificate verification.'),
     });
   }
 
   verifyCertificates(id: number): void {
-    this.run(this.http.put<void>('http://localhost:9090/api/registration/certificates/' + id, {}), () => {
+    this.run(this.http.put<void>(`${API_URL}/api/registration/certificates/` + id, {}), () => {
       this.notice.set('Original certificates verified.');
       this.loadCertificates();
     });
