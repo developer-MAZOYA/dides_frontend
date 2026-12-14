@@ -159,10 +159,6 @@
               <app-address-fields label="Home address" formControlName="homeAddress" />
               @if (bad(personalForm, 'homeAddress')) { <small>Complete the home address</small> }
             </div>
-            <div class="field full" [class.invalid]="bad(personalForm, 'contactAddress')">
-              <app-address-fields label="Contact address" formControlName="contactAddress" />
-              @if (bad(personalForm, 'contactAddress')) { <small>Complete the contact address</small> }
-            </div>
             <label class="check-row full">
               <input type="checkbox" formControlName="disability" />
               I have a disability
@@ -644,7 +640,6 @@
                 <div><dt>Email</dt><dd>{{ personalForm.value.email }}</dd></div>
                 <div><dt>Mobile number</dt><dd>{{ personalForm.value.mobileNumber }}</dd></div>
                 <div><dt>Home address</dt><dd>{{ personalForm.value.homeAddress }}</dd></div>
-                <div><dt>Contact address</dt><dd>{{ personalForm.value.contactAddress }}</dd></div>
               </dl>
             </section>
             <section>

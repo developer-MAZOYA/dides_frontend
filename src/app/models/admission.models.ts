@@ -38,7 +38,6 @@ export interface PersonalInfo {
   homeAddress: string;
   mobileNumber: string;
   email: string;
-  contactAddress: string;
 }
 
 export interface NextOfKin {
@@ -94,7 +93,6 @@ export interface DraftPersonalInfo {
   citizenship?: string | null;
   homeAddress?: string | null;
   mobileNumber?: string | null;
-  contactAddress?: string | null;
 }
 
 export interface SubmittedEducation extends Partial<EducationRow> {

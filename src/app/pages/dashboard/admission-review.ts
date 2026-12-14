@@ -117,7 +117,6 @@ export class AdmissionReviewComponent {
         { label: 'Citizenship', value: person.citizenship },
         { label: 'Disability declared', value: this.yesNo(person.disability) },
         { label: 'Home address', value: person.homeAddress },
-        { label: 'Contact address', value: person.contactAddress },
       ] },
       { title: 'Next of kin', fields: kin && [
         { label: 'Full name', value: kin.name },

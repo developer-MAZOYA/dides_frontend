@@ -97,7 +97,6 @@ export class AdmissionComponent implements OnInit {
     citizenship: ['Tanzanian', Validators.required],
     homeAddress: ['', Validators.required],
     mobileNumber: ['', Validators.required],
-    contactAddress: ['', Validators.required],
   });
 
   kinForm = this.fb.group({
@@ -230,7 +229,6 @@ export class AdmissionComponent implements OnInit {
         citizenship: p.citizenship ?? 'Tanzanian',
         homeAddress: p.homeAddress ?? '',
         mobileNumber: p.mobileNumber ?? '',
-        contactAddress: p.contactAddress ?? '',
       });
     }
 
@@ -334,7 +332,6 @@ export class AdmissionComponent implements OnInit {
       citizenship: v.citizenship,
       homeAddress: v.homeAddress,
       mobileNumber: v.mobileNumber,
-      contactAddress: v.contactAddress,
     };
 
     this.run(this.api.personalInfo(id, body), res => this.advance(res));

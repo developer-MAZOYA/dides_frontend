@@ -84,7 +84,6 @@ describe('AdmissionComponent', () => {
     http.expectOne('http://localhost:9090/courses/CoursesAll').flush('[]');
 
     const form = component.personalForm.controls;
-    form.contactAddress.setValue('Previously saved free-form address');
     fixture.detectChanges();
     const page: HTMLElement = fixture.nativeElement;
     const home = page.querySelector('app-address-fields[formControlName="homeAddress"]')!;
@@ -114,7 +113,7 @@ describe('AdmissionComponent', () => {
     expect(selects[2].disabled).toBe(true);
     expect(house.value).toBe('');
     expect(form.homeAddress.invalid).toBe(true);
-    expect(form.contactAddress.value).toBe('Previously saved free-form address');
+    expect(page.querySelector('app-address-fields[formControlName="contactAddress"]')).toBeNull();
     http.verify();
   });
   it('resumes the server checkpoint and returns to it after saving an earlier section', () => {
@@ -134,7 +133,7 @@ describe('AdmissionComponent', () => {
       personalInfo: {
         firstname: 'Test', lastname: 'Applicant', email: 'applicant@example.test', dateOfBirth: '2005-01-01',
         sex: 'FEMALE', maritalStatus: 'SINGLE', citizenship: 'Tanzanian', homeAddress: 'Home',
-        contactAddress: 'Contact', mobileNumber: '0700000000',
+        mobileNumber: '0700000000',
       },
     };
     http.expectOne('http://localhost:9090/api/admissions/email/applicant%40example.test').flush(saved);
