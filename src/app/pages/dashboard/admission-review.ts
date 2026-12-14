@@ -1,3 +1,4 @@
+import { privateApplicationLink } from '../../models/admission-access';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,6 +28,25 @@ export class AdmissionReviewComponent {
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly resending = signal(false);
+  readonly generatingLink = signal(false);
+  readonly confirmationLink = signal('');
+
+  createConfirmationLink(): void {
+    if (!this.canResend() || this.generatingLink()) return;
+    const reference = this.reference();
+    this.generatingLink.set(true);
+    this.error.set('');
+    this.api.confirmationLink(reference).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        this.generatingLink.set(false);
+        if (this.reference() === reference) this.confirmationLink.set(privateApplicationLink(response.accessToken));
+      },
+      error: () => {
+        this.generatingLink.set(false);
+        if (this.reference() === reference) this.error.set('The private confirmation link could not be created.');
+      },
+    });
+  }
   readonly error = signal('');
   downloadAttachment(type: string): void {
     this.api.downloadAttachment(this.reference(), type).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -126,6 +146,7 @@ export class AdmissionReviewComponent {
         this.application.set(null);
         this.error.set('');
         this.notice.set('');
+        this.confirmationLink.set('');
         this.cancelDecision();
       }),
       switchMap(() => this.api.review(this.reference()).pipe(catchError(() => of(null)))),

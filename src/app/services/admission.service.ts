@@ -5,6 +5,7 @@ import { Observable, map } from 'rxjs';
 import {
   AdmissionResponse,
   AdmissionSummary,
+  PrivateAdmissionOffer,
   Course,
   CourseSelection,
   SubmittedEducation,
@@ -142,6 +143,14 @@ export class AdmissionService {
     return this.http.put<AdmissionResponse>(`${this.api}/${id}/approve`, {
       reason: reason ?? null,
     });
+  }
+
+  confirmationOffer(accessToken: string): Observable<PrivateAdmissionOffer> {
+    return this.http.post<PrivateAdmissionOffer>(`${this.api}/confirmation-offer`, { accessToken });
+  }
+
+  confirmationLink(id: string): Observable<{ accessToken: string }> {
+    return this.http.post<{ accessToken: string }>(`${this.api}/${encodeURIComponent(id)}/confirmation-link`, {});
   }
 
   resendApprovalEmail(id: string): Observable<{ message: string }> {

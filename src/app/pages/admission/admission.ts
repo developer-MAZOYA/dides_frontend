@@ -1,3 +1,4 @@
+import { privateApplicationLink, rememberApplicationAccess, savedApplicationAccess } from '../../models/admission-access';
 import { TitleCasePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -43,6 +44,17 @@ export class AdmissionComponent implements OnInit {
   readonly checkpointIndex = computed(() => STEPS.indexOf(this.checkpoint()));
   readonly savedNotice = signal('');
   readonly savedEmail = signal('');
+  readonly privateLink = signal('');
+  readonly copiedLink = signal(false);
+
+  async copyPrivateLink(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.privateLink());
+      this.copiedLink.set(true);
+    } catch {
+      this.error.set('Copy the private link from the field and keep it for confirmation.');
+    }
+  }
 
   readonly maritalOptions = ['SINGLE', 'MARRIED', 'DIVORCED', 'WIDOWED'];
   readonly sexOptions = ['MALE', 'FEMALE'];
@@ -199,6 +211,8 @@ export class AdmissionComponent implements OnInit {
     }
 
     this.admissionId.set(id);
+    const token = savedApplicationAccess(id);
+    this.privateLink.set(token ? privateApplicationLink(token) : '');
     this.applicationNumber.set(res.applicationNumber ?? null);
     this.savedEmail.set(res.personalInfo?.email ?? this.resumeForm.getRawValue().email);
 
@@ -291,6 +305,10 @@ export class AdmissionComponent implements OnInit {
         return;
       }
       this.admissionId.set(id);
+      if (res.applicationAccessToken) {
+        rememberApplicationAccess(id, res.applicationAccessToken);
+        this.privateLink.set(privateApplicationLink(res.applicationAccessToken));
+      }
       this.applicationNumber.set((res as unknown as AdmissionSummary).applicationNumber ?? null);
       this.personalForm.patchValue(body);
       this.advance(res);

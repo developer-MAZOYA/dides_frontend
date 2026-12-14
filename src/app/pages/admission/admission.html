@@ -1,11 +1,19 @@
 <section class="wizard">
+  @if (privateLink()) {
+    <details class="resume private-link">
+      <summary>Save your private confirmation link</summary>
+      <p>Use this link to see your offer and code once DIDES approves your application. Keep it private.</p>
+      <input [value]="privateLink()" readonly aria-label="Private confirmation link" (focus)="$any($event.target).select()">
+      <button class="btn btn-outline" type="button" (click)="copyPrivateLink()">{{ copiedLink() ? 'Copied' : 'Copy link' }}</button>
+    </details>
+  }
   @if (completed()) {
     <div class="panel success">
       <div class="check">✓</div>
       <h2>Application submitted</h2>
       <p>
         Your application number is <strong>{{ applicationNumber() ?? admissionId() }}</strong>.
-        Keep it for your records. After approval, a confirmation code will be sent to your email address.
+        Keep it for your records. After approval, use your private link to retrieve your confirmation code.
       </p>
       <a routerLink="/portal/status" [state]="{ applicationEmail: savedEmail() }" class="btn btn-primary">Check application status</a>
     </div>

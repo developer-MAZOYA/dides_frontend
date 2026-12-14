@@ -1,3 +1,4 @@
+import { rememberApplicationAccess, savedApplicationAccess } from '../../models/admission-access';
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,6 +15,9 @@ import { admissionSteps, applicationStatus, draftStep } from '../../models/admis
   template: `
     @if (found()?.status === 'CONFIRMED') {
       <section class="p-card result" aria-labelledby="next-registration">
+        <ol class="confirmation-steps" aria-label="Offer confirmation progress">
+          <li>✓ Offer approved</li><li>✓ Offer confirmed</li><li aria-current="step">3. Student registration</li>
+        </ol>
         <h1 id="next-registration">Complete your student registration</h1>
         <p>Your offer is confirmed. Sign in to upload your passport photo, check finance clearance and register.</p>
         <a class="work-button" routerLink="/login" [queryParams]="{ returnUrl: '/dashboard/student/registration' }">Sign in to register</a>
@@ -45,7 +49,10 @@ import { admissionSteps, applicationStatus, draftStep } from '../../models/admis
               <p class="label">Application number</p>
               <h2>{{ res.applicationNumber ?? '—' }}</h2>
               <p class="muted">
-                {{ res.personalInfo?.firstname }} {{ res.personalInfo?.lastname }} · {{ checkedEmail() }}
+                @if (res.personalInfo?.firstname) {
+                  {{ res.personalInfo?.firstname }} {{ res.personalInfo?.lastname }} ·
+                }
+                {{ checkedEmail() }}
               </p>
             </div>
             <span class="badge" [class.done]="status() !== 'DRAFT'">
@@ -73,6 +80,17 @@ import { admissionSteps, applicationStatus, draftStep } from '../../models/admis
           } @else if (status() === 'REJECTED') {
             <p class="next-step">{{ res.decisionReason || 'The admissions office did not approve this application.' }}</p>
           } @else if (status() === 'APPROVED') {
+            <ol class="confirmation-steps" aria-label="Offer confirmation progress">
+              <li>✓ Offer approved</li><li aria-current="step">2. Confirm your offer</li><li>3. Student registration</li>
+            </ol>
+            @if (offerCode(); as code) {
+              <div class="next-step">
+                <div><small>Your confirmation code</small><h3 class="offer-code">{{ code }}</h3></div>
+                <button type="button" class="btn btn-outline" (click)="confirmation.controls.code.setValue(code)">Use this code</button>
+              </div>
+            } @else {
+              <p>Open your private application link to see the code here, or enter the code from your admission email.</p>
+            }
             <form class="work-stack" [formGroup]="confirmation" (ngSubmit)="confirm(res)">
               <h3>Confirm admission</h3>
               <div class="work-fields">
@@ -113,6 +131,10 @@ import { admissionSteps, applicationStatus, draftStep } from '../../models/admis
     .steps .current { background: var(--sky); color: var(--navy); font-weight: 700; }
     .steps .done mat-icon { color: var(--deep); }
     .work-stack { margin-top: 1.25rem; }
+    .confirmation-steps { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
+    .confirmation-steps li { padding: .4rem .7rem; border-radius: 8px; background: var(--sky); color: var(--navy); }
+    .confirmation-steps [aria-current] { background: var(--deep); color: white; }
+    .offer-code { overflow-wrap: anywhere; }
     @media (max-width: 600px) {
       .search-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
       .search-row label { min-width: 0; }
@@ -136,6 +158,7 @@ export class PortalStatusComponent {
   error = signal<string | null>(null);
   found = signal<AdmissionSummary | null>(null);
   checkedEmail = signal('');
+  readonly offerCode = signal('');
   readonly steps = admissionSteps;
   readonly status = computed(() => this.found() ? applicationStatus(this.found()!) : '');
   private readonly statusLabels: Record<string, string> = {
@@ -148,7 +171,13 @@ export class PortalStatusComponent {
   });
 
   constructor() {
-    const email = inject(ActivatedRoute).snapshot.queryParamMap.get('email') ?? history.state?.applicationEmail;
+    const route = inject(ActivatedRoute).snapshot;
+    const accessToken = new URLSearchParams(window.location.hash.slice(1)).get('offer');
+    if (accessToken) {
+      this.openPrivateOffer(accessToken);
+      return;
+    }
+    const email = route.queryParamMap.get('email') ?? history.state?.applicationEmail;
     if (email) {
       this.form.patchValue({ email });
       this.search();
@@ -168,6 +197,7 @@ export class PortalStatusComponent {
     this.error.set(null);
     this.found.set(null);
     this.confirmation.reset();
+    this.offerCode.set('');
 
     this.api.findByEmail(email).subscribe({
       next: res => {
@@ -178,6 +208,9 @@ export class PortalStatusComponent {
         }
         this.checkedEmail.set(email);
         this.found.set(res);
+        const id = res.admissionId ?? res.id;
+        const token = id !== undefined ? savedApplicationAccess(id) : null;
+        if (res.status === 'APPROVED' && token) this.openPrivateOffer(token);
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
@@ -186,6 +219,28 @@ export class PortalStatusComponent {
             ? 'No application was found for that email.'
             : 'Could not check your application. Please try again.',
         );
+      },
+    });
+  }
+
+  private openPrivateOffer(token: string): void {
+    this.loading.set(true);
+    this.api.confirmationOffer(token).subscribe({
+      next: offer => {
+        rememberApplicationAccess(offer.admissionId, token);
+        this.offerCode.set(offer.confirmationCode ?? '');
+        const current = this.found();
+        if (offer.email) {
+          this.checkedEmail.set(offer.email);
+          this.form.patchValue({ email: offer.email });
+        }
+        this.found.set({ ...current, admissionId: offer.admissionId, currentStep: offer.currentStep,
+          applicationNumber: offer.applicationNumber, status: offer.status });
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set('The private application link could not be opened. Check the link or contact the admissions office.');
       },
     });
   }
@@ -199,6 +254,7 @@ export class PortalStatusComponent {
     this.api.confirm(id, code.trim(), password).subscribe({
       next: result => {
         this.confirmation.reset();
+        this.offerCode.set('');
         this.found.set(result);
         this.loading.set(false);
       },

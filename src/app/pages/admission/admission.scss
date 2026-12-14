@@ -1289,3 +1289,6 @@
   .application-layout { grid-template-columns: minmax(0, 1fr); }
   .journey-steps { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
 }
+
+
+.private-link input { width: 100%; margin-bottom: .6rem; }

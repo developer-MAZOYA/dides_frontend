@@ -102,9 +102,18 @@
 
       @if (canResend()) {
         <section class="work-panel work-stack">
-          <h2>Confirmation email</h2>
-          <p>Resend the offer and confirmation code to <strong>{{ record.personalInfo?.email }}</strong>.</p>
+          <h2>Offer confirmation</h2>
+          <p>Create a private link to share with the applicant, or resend the email to <strong>{{ record.personalInfo?.email }}</strong>.</p>
+          @if (confirmationLink(); as link) {
+            <label class="work-field">Private confirmation link
+              <input readonly [value]="link" (focus)="$any($event.target).select()">
+            </label>
+            <p>Share this link only with the applicant after verifying their identity.</p>
+          }
           <div class="work-actions">
+            <button class="work-button" type="button" (click)="createConfirmationLink()" [disabled]="generatingLink()">
+              {{ generatingLink() ? 'Creating…' : 'Create private link' }}
+            </button>
             <button class="work-button secondary" type="button" (click)="resendApprovalEmail()" [disabled]="resending()">
               {{ resending() ? 'Sending…' : 'Resend admission email' }}
             </button>

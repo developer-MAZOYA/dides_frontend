@@ -7,7 +7,17 @@ export interface AdmissionResponse {
   status?: string;
   message?: string;
   approvalEmailSent?: boolean;
+  applicationAccessToken?: string;
   [key: string]: unknown;
+}
+
+export interface PrivateAdmissionOffer {
+  admissionId: number;
+  applicationNumber: string;
+  status: string;
+  currentStep?: string;
+  email?: string;
+  confirmationCode?: string;
 }
 
 export interface StartRequest {
