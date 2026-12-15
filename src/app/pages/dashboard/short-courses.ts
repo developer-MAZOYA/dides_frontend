@@ -1,7 +1,7 @@
 import { API_URL } from '../../api-url';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
 interface CourseRow {
@@ -19,9 +19,11 @@ interface CourseRow {
 
 @Component({
   selector: 'app-short-courses',
+  imports: [RouterLink],
   template: `
+    @if (!staff) { <a class="work-back" routerLink="/dashboard/student/registration">← Annual registration</a> }
     <header class="workspace-heading dashboard-banner">
-      <div><h1>Free short courses</h1><p>{{ staff ? 'Review enrolments and record completion.' : 'Enrol in free training using your current student registration.' }}</p></div>
+      <div><h1>{{ staff ? 'Free short courses' : 'Register Free Course' }}</h1><p>{{ staff ? 'Review enrolments and record completion.' : 'Enrol in free training using your current student registration.' }}</p></div>
       <button class="work-button secondary" [disabled]="busy()" (click)="load()">Refresh</button>
     </header>
     @if (error()) { <p class="work-alert" role="alert">{{ error() }}</p> }

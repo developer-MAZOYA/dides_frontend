@@ -95,6 +95,7 @@ export const routes: Routes = [
         path: 'student/short-courses', canActivate: [roleGuard, annualRegistrationGuard],
         data: { roles: ['STUDENT'] },
         loadComponent: () => import('./pages/dashboard/short-courses').then(m => m.ShortCoursesComponent),
+        title: 'Register Free Course | DIDES',
       },
       {
         path: 'short-course-enrolments', canActivate: [permissionGuard],

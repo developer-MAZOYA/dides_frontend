@@ -161,7 +161,12 @@
         <p>Send or bring your original certificates to the Academic Office. Refresh this page after the office verifies them.</p>
       }
       @if (row.state === 'REGISTERED') {
-        <a class="work-button" routerLink="/dashboard/student/academics">Open academic record</a>
+        <div class="work-actions">
+          <a class="work-button" routerLink="/dashboard/student/academics">Open academic record</a>
+          <a class="work-button secondary" routerLink="/dashboard/student/short-courses">
+            <mat-icon aria-hidden="true">auto_stories</mat-icon> Register Free Course
+          </a>
+        </div>
       } @else if (row.state === 'READY') {
         <button class="work-button" type="button" (click)="complete()" [disabled]="busy() || !row.photoUploaded || !row.certificatesVerified">Complete registration</button>
       } @else {

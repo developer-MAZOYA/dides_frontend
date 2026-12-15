@@ -57,7 +57,6 @@ export class DashboardShellComponent {
           { url: '/dashboard/admin/grades', label: 'Grades & supplementary exams', icon: 'grading', show: can('ACADEMIC_MANAGE') },
           { url: '/dashboard/academic-documents', label: 'Academic documents', icon: 'description', show: can('ACADEMIC_MANAGE') },
           { url: '/dashboard/lecturer', label: 'Assigned subjects & marks', icon: 'assignment_ind', show: can('SCORE_ASSIGNED') },
-          { url: '/dashboard/student/short-courses', label: 'Free short courses', icon: 'auto_stories', show: role === 'STUDENT' },
           { url: '/dashboard/short-course-enrolments', label: 'Short course enrolments', icon: 'playlist_add_check', show: can('ACADEMIC_MANAGE') },
           { url: '/dashboard/student/timetables', label: 'Timetables', icon: 'event', show: role === 'STUDENT' },
           { url: '/dashboard/student/academics', label: 'My subjects', icon: 'menu_book', show: role === 'STUDENT', query: { view: 'subjects' } },
