@@ -148,9 +148,9 @@
           <p class="work-muted">Your passport photo is on file.</p>
         }
         @if (row.state !== 'REGISTERED' || !row.photoUploaded) {
-          <p class="work-muted">Use a recent, upright head-and-shoulders photo with a plain background. Upload a JPEG or PNG up to 2 MB, close to a 4:5 portrait.</p>
+          <p class="work-muted">Use a recent, upright head-and-shoulders photo with a plain background. Choose a JPEG, PNG, HEIC, HEIF, WebP, AVIF, GIF, BMP or TIFF up to 12 MB. Keep your face centred for the passport crop.</p>
           <div class="work-actions">
-            <input #passportPhoto type="file" id="passport-photo" aria-label="Passport photo file" accept="image/jpeg,image/png" [disabled]="busy()">
+            <input #passportPhoto type="file" id="passport-photo" aria-label="Passport photo file" accept="image/*,.heic,.heif,.avif,.webp,.tif,.tiff,.bmp,.gif" [disabled]="busy()">
             <button class="work-button secondary" type="button" [disabled]="busy()" (click)="uploadPhoto(passportPhoto)">
               {{ row.photoUploaded ? 'Replace photo' : 'Upload photo' }}
             </button>

@@ -174,8 +174,8 @@ export class AnnualRegistrationComponent {
     if (this.busy() || !file) return;
     this.error.set('');
     this.notice.set('');
-    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 2 * 1024 * 1024) {
-      this.error.set('Choose an upright JPEG or PNG photo up to 2 MB.');
+    if (file.size === 0 || file.size > 12 * 1024 * 1024) {
+      this.error.set('Choose a photo up to 12 MB.');
       return;
     }
     this.busy.set(true);
@@ -186,7 +186,7 @@ export class AnnualRegistrationComponent {
         this.notice.set('Passport photo saved.');
         this.loadPhoto();
       },
-      error: err => this.error.set(err.error?.message || 'The photo could not be saved. Use an upright JPEG or PNG up to 2 MB.'),
+      error: err => this.error.set(err.error?.message || 'The photo could not be saved. Choose a supported image up to 12 MB.'),
     });
   }
 
