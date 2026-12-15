@@ -12,9 +12,10 @@
 .institution-logo {
   display: grid;
   place-items: center;
-  width: clamp(3.25rem, 7vw, 5.2rem);
-  height: clamp(3.25rem, 7vw, 5.2rem);
-  padding: .4rem;
+  --crest-size: clamp(3.9rem, 8.4vw, 6.24rem);
+  width: var(--crest-size);
+  height: var(--crest-size);
+  padding: .48rem;
   border-radius: 11px;
   background: light-dark(#ffffffc7, var(--logo-plate));
 }
@@ -110,7 +111,7 @@ nav > a.active, nav > a:hover, .nav-group > button:hover, .nav-group > button[ar
 
 @media (max-width: 600px) {
   .institution { gap: .5rem; }
-  .institution-logo { width: clamp(2.7rem, 11vw, 3.9rem); height: clamp(2.7rem, 11vw, 3.9rem); padding: .22rem; }
+  .institution-logo { --crest-size: clamp(3.24rem, 13.2vw, 4.68rem); padding: .264rem; }
   .institution-copy { padding-inline: .15rem; }
   .institution-name { font-size: clamp(.71rem, 3vw, .92rem); }
   .registration { font-size: .65rem; gap: .15rem .3rem; }
