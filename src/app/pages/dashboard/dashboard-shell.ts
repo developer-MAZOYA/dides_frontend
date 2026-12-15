@@ -1,8 +1,8 @@
 import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { takeUntil } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, takeUntil } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
 import { RegistrationService } from '../../services/registration.service';
 import { AuthService } from '../../services/auth.service';
@@ -16,6 +16,19 @@ import { dashboardRoleLabel, homePathFor } from '../../services/session.store';
 })
 export class DashboardShellComponent {
   readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(filter(event => event instanceof NavigationEnd), map(event => event.urlAfterRedirects)),
+    { initialValue: this.router.url },
+  );
+  readonly admissionPage = computed(() => {
+    const path = this.url().split(/[?#]/, 1)[0];
+    if (path === '/dashboard/admissions-office') return 'Overview';
+    if (path === '/dashboard/admissions') return 'Applications';
+    if (path.startsWith('/dashboard/admissions/')) return 'Application review';
+    return null;
+  });
+  readonly admissionsWorkspace = computed(() => this.admissionPage() !== null || this.auth.role() === 'ADMISSIONUSER');
   private readonly registration = inject(RegistrationService);
   readonly showStudentAdmissions = signal(false);
   readonly menuOpen = signal(false);

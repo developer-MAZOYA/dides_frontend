@@ -1,4 +1,5 @@
 <div class="workspace-shell" [class.menu-open]="menuOpen()" [class.nav-collapsed]="collapsed()" [class.student-workspace]="auth.role() === 'STUDENT'"
+  [class.admissions-workspace]="admissionsWorkspace()"
   (keydown.escape)="menuOpen() && dismissMenu(menuTrigger)">
   <a class="skip-link" href="#workspace-content">Skip to content</a>
   @if (menuOpen()) {
@@ -53,6 +54,17 @@
         [title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'" (click)="collapsed.update(value => !value)">
         <mat-icon aria-hidden="true">{{ collapsed() ? 'menu_open' : 'menu' }}</mat-icon>
       </button>
+      @if (admissionsWorkspace()) {
+        <div class="admissions-context">
+          <small>Admissions office</small>
+          <strong>{{ admissionPage() ?? 'Workspace' }}</strong>
+        </div>
+        @if (admissionPage() !== 'Applications' && auth.can('ADMISSION_READ')) {
+          <a routerLink="/dashboard/admissions" class="work-button secondary queue-link" aria-label="Application queue" title="Application queue">
+            <mat-icon aria-hidden="true">inbox</mat-icon><span>Applications</span>
+          </a>
+        }
+      }
       <div class="workspace-identity">
         <span class="workspace-avatar" aria-hidden="true">{{ initials() }}</span>
         <span><strong>{{ auth.displayName() }}</strong><small>{{ roleTitle() }}</small></span>

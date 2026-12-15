@@ -83,17 +83,32 @@
   .workspace-avatar { width: 32px; height: 32px; flex-basis: 32px; }
 }
 
-.student-workspace .workspace-nav {
+:is(.student-workspace, .admissions-workspace) .workspace-nav {
   background: var(--surface);
   color: var(--work-soft);
 }
-.student-workspace .workspace-brand { color: var(--work-ink); }
-.student-workspace .workspace-nav-head, .student-workspace .navigation-links { border-color: var(--work-line); }
-.student-workspace .workspace-nav :is(a, summary, button):hover,
-.student-workspace .navigation-group.active-group summary { background: var(--brand-cyan-soft); color: var(--work-ink); }
-.student-workspace .workspace-nav nav a.current {
+:is(.student-workspace, .admissions-workspace) .workspace-brand { color: var(--work-ink); }
+:is(.student-workspace, .admissions-workspace) .workspace-nav-head, :is(.student-workspace, .admissions-workspace) .navigation-links { border-color: var(--work-line); }
+:is(.student-workspace, .admissions-workspace) .workspace-nav :is(a, summary, button):hover,
+:is(.student-workspace, .admissions-workspace) .navigation-group.active-group summary { background: var(--brand-cyan-soft); color: var(--work-ink); }
+:is(.student-workspace, .admissions-workspace) .workspace-nav nav a.current {
   background: var(--brand-cyan-soft);
   color: var(--work-ink);
   box-shadow: inset 3px 0 var(--brand-blue-text);
 }
-.student-workspace .workspace-nav :is(a, summary, button):focus-visible { outline-color: var(--brand-blue-text); }
+:is(.student-workspace, .admissions-workspace) .workspace-nav :is(a, summary, button):focus-visible { outline-color: var(--brand-blue-text); }
+
+
+.admissions-workspace .workspace-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.admissions-context { flex: 1; min-width: 0; line-height: 1.3; }
+.admissions-context small { display: block; color: var(--work-soft); font-size: .76rem; }
+.admissions-context strong { display: block; font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admissions-workspace .workspace-identity { margin-inline-start: 0; }
+@media (max-width: 650px) {
+  .admissions-workspace .queue-link { display: none; }
+  .admissions-workspace .workspace-identity { display: none; }
+}
