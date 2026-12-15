@@ -38,16 +38,20 @@ export class DashboardShellComponent {
   readonly groups = computed(() => {
     const role = this.auth.role();
     const can = (permission: string) => this.auth.can(permission);
+    const studentDirectory = { url: '/dashboard/students', label: 'Student directory', icon: 'groups', show: can('STUDENT_READ') };
+    const admissionsLabel = role === 'ADMIN' ? 'Admissions'
+      : role === 'STUDENT' && !this.showStudentAdmissions() ? 'Registration' : 'Admissions & registration';
     return [
       {
-        label: role === 'STUDENT' && !this.showStudentAdmissions() ? 'Registration' : 'Admissions & registration', icon: 'assignment',
+        label: admissionsLabel, icon: 'assignment',
         links: [
           { url: '/dashboard/admissions', label: 'Applications', icon: 'inbox', show: role !== 'STUDENT' && can('ADMISSION_READ') },
           { url: '/portal/status', label: 'Application status', icon: 'fact_check', show: role === 'STUDENT' && this.showStudentAdmissions() },
           { url: '/dashboard/student/registration', label: 'Annual registration', icon: 'how_to_reg', show: role === 'STUDENT' },
-          { url: '/dashboard/students', label: 'Student directory', icon: 'groups', show: can('STUDENT_READ') },
+          ...(role === 'ADMIN' ? [] : [studentDirectory]),
         ],
       },
+      ...(role === 'ADMIN' ? [{ label: 'Registration', icon: 'how_to_reg', links: [studentDirectory] }] : []),
       {
         label: 'Academic services', icon: 'school',
         links: [
