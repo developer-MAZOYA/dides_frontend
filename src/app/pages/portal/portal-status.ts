@@ -100,12 +100,12 @@ import { admissionSteps, applicationStatus, draftStep } from '../../models/admis
                 </label>
                 <button type="submit" class="btn btn-primary" [disabled]="loading() || privateAccess.invalid">Show confirmation code</button>
               </form>
-              <p class="muted">Use the link you saved when applying. If you don’t have one, ask the admissions office for your private link. You can also enter a code you already received.</p>
+              <p class="muted">Use the link you saved when applying. If you don’t have one, ask the admissions office for your private link. You can also enter the six-digit code you received by SMS or email.</p>
             }
             <form class="work-stack" [formGroup]="confirmation" (ngSubmit)="confirm(res)">
               <h3>Confirm admission</h3>
               <div class="work-fields">
-                <label>Confirmation code<input required formControlName="code" autocomplete="one-time-code"></label>
+                <label>Six-digit confirmation code<input required formControlName="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></label>
                 <label>New portal password<input type="password" formControlName="password" autocomplete="new-password" minlength="12"></label>
               </div>
               <p class="work-muted">Choose at least 12 characters if this is your first DIDES account. Existing students use their current password.</p>
@@ -164,7 +164,7 @@ export class PortalStatusComponent {
   });
 
   confirmation = this.fb.group({
-    code: ['', Validators.required],
+    code: ['', [Validators.required, Validators.pattern(/^[0-9]{6}$/)]],
     password: ['', Validators.minLength(12)],
   });
   loading = signal(false);

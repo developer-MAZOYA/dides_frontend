@@ -159,7 +159,7 @@ export class AdmissionsListComponent implements OnInit {
     this.resendNotice.set('');
     this.resendError.set('');
     this.resendingId.set(id);
-    this.api.resendApprovalEmail(id).pipe(finalize(() => this.resendingId.set(null))).subscribe({
+    this.api.resendApproval(id, 'email').pipe(finalize(() => this.resendingId.set(null))).subscribe({
       next: () => this.resendNotice.set(`Confirmation email sent for ${application.applicationNumber || applicantName(application)}.`),
       error: response => this.resendError.set(response.error?.message || response.error?.error || 'The confirmation email could not be sent.'),
     });

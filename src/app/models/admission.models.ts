@@ -7,6 +7,7 @@ export interface AdmissionResponse {
   status?: string;
   message?: string;
   approvalEmailSent?: boolean;
+  approvalSmsSent?: boolean | null;
   applicationAccessToken?: string;
   [key: string]: unknown;
 }

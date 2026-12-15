@@ -27,7 +27,7 @@ export class AdmissionReviewComponent {
   readonly reference = signal('');
   readonly loading = signal(true);
   readonly saving = signal(false);
-  readonly resending = signal(false);
+  readonly resending = signal<'email' | 'sms' | null>(null);
   readonly generatingLink = signal(false);
   readonly confirmationLink = signal('');
 
@@ -80,21 +80,21 @@ export class AdmissionReviewComponent {
       && this.auth.role() === 'ADMIN' && this.auth.can('ADMISSION_APPROVE');
   });
 
-  resendApprovalEmail(): void {
+  resendApproval(channel: 'email' | 'sms'): void {
     if (this.resending() || !this.canResend()) return;
     const reference = this.reference();
-    this.resending.set(true);
+    this.resending.set(channel);
     this.error.set('');
     this.notice.set('');
-    this.api.resendApprovalEmail(reference).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.resendApproval(reference, channel).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
-        this.resending.set(false);
+        this.resending.set(null);
         if (this.reference() === reference) this.notice.set(response.message);
       },
       error: response => {
-        this.resending.set(false);
+        this.resending.set(null);
         if (this.reference() === reference) {
-          this.error.set(response.error?.message || response.error?.error || 'The confirmation email could not be sent.');
+          this.error.set(response.error?.message || response.error?.error || 'The confirmation message could not be sent.');
         }
       },
     });
@@ -193,10 +193,10 @@ export class AdmissionReviewComponent {
         this.application.update(application => application && { ...application, ...response, status });
         this.saving.set(false);
         this.cancelDecision();
-        if (decision === 'approve' && response.approvalEmailSent === false) {
-          this.error.set(response.message || 'Application approved. The confirmation email could not be sent.');
+        if (decision === 'approve') {
+          this.notice.set(response.message || 'Application approved.');
         } else {
-          this.notice.set(decision === 'approve' ? 'Application approved and confirmation email sent.' : 'Application rejected.');
+          this.notice.set('Application rejected.');
         }
       },
       error: response => {

@@ -1,14 +1,21 @@
 <header class="site-header">
-  <div class="institution">
-    <a class="institution-logo" routerLink="/" aria-label="DIDES home">
-      <img src="/dides.png" alt="" width="88" height="88" fetchpriority="high">
-    </a>
-    <div class="institution-copy">
-      <p class="institution-name">Dodoma Institute of Development and Entrepreneurship Studies (DIDES)</p>
-      <p class="registration" lang="sw">Chuo kimesajiliwa na serikali <strong>REG/BTP/085</strong></p>
+  <div class="institution-band">
+    <div class="crest-pattern" aria-hidden="true">
+      @for (icon of ['school', 'menu_book', 'science', 'eco', 'groups', 'architecture', 'menu_book', 'science', 'eco', 'school', 'architecture', 'groups']; track $index) {
+        <mat-icon>{{ icon }}</mat-icon>
+      }
     </div>
-    <div class="institution-logo">
-      <img src="/NACTVET.png" alt="NACTVET" width="88" height="88">
+    <div class="institution">
+      <a class="institution-logo" routerLink="/" aria-label="DIDES home">
+        <img src="/dides.png" alt="" width="88" height="88" fetchpriority="high">
+      </a>
+      <div class="institution-copy">
+        <p class="institution-name">Dodoma Institute of Development and Entrepreneurship Studies (DIDES)</p>
+        <p class="registration" lang="sw">Chuo kimesajiliwa na serikali <strong>REG/BTP/085</strong></p>
+      </div>
+      <div class="institution-logo">
+        <img src="/NACTVET.png" alt="NACTVET" width="88" height="88">
+      </div>
     </div>
   </div>
 </header>
@@ -17,8 +24,8 @@
     <button class="work-button secondary menu-toggle" type="button" [attr.aria-expanded]="open()"
       aria-controls="public-navigation" (click)="open.update(value => !value)"><mat-icon aria-hidden="true">{{ open() ? 'close' : 'menu' }}</mat-icon> Menu</button>
     <nav id="public-navigation" [class.open]="open()" aria-label="Main navigation">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" ariaCurrentWhenActive="page" (click)="closeMenus()">Home</a>
-      <a routerLink="/about" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">About</a>
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" ariaCurrentWhenActive="page" (click)="closeMenus()"><mat-icon aria-hidden="true">home</mat-icon> Home</a>
+      <a routerLink="/about" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()"><mat-icon aria-hidden="true">account_balance</mat-icon> About</a>
       <div class="nav-group">
         <button type="button" [attr.aria-expanded]="submenu() === 'study'" aria-controls="study-menu" (click)="toggleGroup('study')">Study <mat-icon aria-hidden="true">expand_more</mat-icon></button>
         <div id="study-menu" class="nav-popover" [hidden]="submenu() !== 'study'">

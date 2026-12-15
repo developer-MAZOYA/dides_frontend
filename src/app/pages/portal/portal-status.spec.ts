@@ -28,9 +28,9 @@ describe('Portal offer confirmation', () => {
 
       const lookup = http.expectOne('http://localhost:9090/api/admissions/confirmation-offer');
       expect(lookup.request.body).toEqual({ accessToken: 'test-private-token' });
-      lookup.flush({ admissionId: 42, applicationNumber: 'DIDES-42', status: 'APPROVED', confirmationCode: 'DIDES-CODE' });
+      lookup.flush({ admissionId: 42, applicationNumber: 'DIDES-42', status: 'APPROVED', confirmationCode: '012345' });
       fixture.detectChanges();
-      expect(page.querySelector<HTMLInputElement>('.code-field input')?.value).toBe('DIDES-CODE');
+      expect(page.querySelector<HTMLInputElement>('.code-field input')?.value).toBe('012345');
       expect(page.textContent).toContain('Copy code');
 
       const useCode = Array.from(page.querySelectorAll('button')).find(button => button.textContent?.includes('Use this code'));
@@ -38,7 +38,7 @@ describe('Portal offer confirmation', () => {
       fixture.componentInstance.confirmation.controls.password.setValue('example-password');
       fixture.componentInstance.confirm(fixture.componentInstance.found()!);
       const confirm = http.expectOne('http://localhost:9090/api/admissions/42/confirm');
-      expect(confirm.request.body.confirmationCode).toBe('DIDES-CODE');
+      expect(confirm.request.body.confirmationCode).toBe('012345');
       confirm.flush({ admissionId: 42, status: 'CONFIRMED' });
 
       fixture.detectChanges();

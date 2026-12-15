@@ -1,8 +1,8 @@
 .showcase { position: relative; isolation: isolate; overflow: hidden; color: white; background: #17354c; }
 .showcase-image { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 47%; }
 .showcase::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #10283d 8%, #123149ed 38%, #173a5266 73%, #10283d33), linear-gradient(0deg, #10283de8, transparent 44%); }
-.showcase-inner { max-width: 1290px; min-height: clamp(33rem, 66vh, 44rem); padding: 1.25rem clamp(1.2rem, 5vw, 4rem) 1.8rem; margin-inline: auto; display: grid; grid-template-rows: auto 1fr auto; }
-.bulletin { display: flex; align-items: center; gap: .85rem; padding: .45rem .55rem .45rem .75rem; border: 1px solid #ffffff3d; border-radius: 10px; background: #142c42e8; }
+.showcase-inner { max-width: 1440px; min-height: clamp(33rem, 68vh, 46rem); padding: 1.25rem clamp(1.2rem, 5vw, 4rem) 1.8rem; margin-inline: auto; display: grid; grid-template-rows: auto 1fr auto; }
+.bulletin { width: min(100%, 1040px); justify-self: center; display: flex; align-items: center; gap: .85rem; padding: .45rem .55rem .45rem .75rem; border: 1px solid #ffffff3d; border-radius: 16px; background: #142c42e8; }
 .bulletin-label { color: #ffdc8d; font-size: .78rem; font-weight: 700; }
 .bulletin a { flex: 1; color: white; font-size: .86rem; text-underline-offset: .2rem; }
 .bulletin-controls, .slide-controls, .slide-tabs { display: flex; align-items: center; gap: .4rem; }
@@ -18,7 +18,10 @@ h1 { margin: 0; color: white; font-size: clamp(2.8rem, 6.2vw, 5.75rem); line-hei
 .slide-tabs button.current::after { background: var(--gold); }
 @media (max-width: 620px) {
   .showcase::before { background: linear-gradient(90deg, #10283df4, #122f48aa), linear-gradient(0deg, #10283d, transparent 65%); }
-  .showcase-inner { min-height: 33rem; }
+  .showcase-inner { min-height: 33rem; grid-template-columns: minmax(0, 1fr); }
+  .slide-tabs { min-width: 0; }
+  .slide-tabs button { width: clamp(1rem, 6vw, 2rem); }
+  .slide-controls > button { flex-shrink: 0; }
   .bulletin { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; }
   .bulletin a { grid-row: 2; }
   .bulletin-controls { grid-column: 2; grid-row: 1 / 3; }

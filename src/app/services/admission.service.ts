@@ -153,8 +153,8 @@ export class AdmissionService {
     return this.http.post<{ accessToken: string }>(`${this.api}/${encodeURIComponent(id)}/confirmation-link`, {});
   }
 
-  resendApprovalEmail(id: string): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(`${this.api}/${encodeURIComponent(id)}/resend-approval-email`, {});
+  resendApproval(id: string, channel: 'email' | 'sms'): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/${encodeURIComponent(id)}/resend-approval-${channel}`, {});
   }
 
   reject(id: number | string, reason: string): Observable<AdmissionResponse> {

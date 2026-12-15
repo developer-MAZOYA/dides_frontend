@@ -1,5 +1,22 @@
-.top-bar { background: var(--navy-fill); color: #f3f4ff; }
-.inner { width: min(100%, 1290px); margin: auto; padding: .4rem clamp(1rem, 3vw, 2rem); display: flex; flex-wrap: wrap; gap: .3rem 1.15rem; }
-a { color: inherit; font-size: .74rem; text-underline-offset: .22rem; }
+.top-bar { background: var(--navy-fill); color: var(--on-navy-soft); }
+.inner {
+  width: min(100%, 1440px);
+  margin-inline: auto;
+  padding: .12rem clamp(.8rem, 3vw, 2.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(.65rem, 2vw, 1.75rem);
+}
+a {
+  color: inherit;
+  display: inline-flex;
+  gap: .4rem;
+  align-items: center;
+  min-height: 36px;
+  font-size: .78rem;
+  text-decoration: none;
+}
+a:hover { text-decoration: underline; }
+mat-icon { width: 18px; height: 18px; font-size: 18px; flex: none; }
 .inner a:last-child { margin-inline-start: auto; }
 @media (max-width: 540px) { .inner a:last-child { margin-inline-start: 0; } }
