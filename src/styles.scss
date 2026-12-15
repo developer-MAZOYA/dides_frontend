@@ -50,9 +50,11 @@ body {
   --purple-fill: light-dark(#b13fc8, #81469a);
   --action-fill: light-dark(#872e99, #85439e);
   --action-hover: light-dark(#872e99, #9752ae);
-  --logo-pale-blue: color-mix(in srgb, #7ce6fc 22%, white);
+  --logo-blue: #7ce6fc;
+  --logo-pale-blue: color-mix(in srgb, var(--logo-blue) 34%, white);
+  --logo-blue-nav: color-mix(in srgb, var(--logo-blue) 49%, white);
   --pale: light-dark(var(--logo-pale-blue), #1a2b39);
-  --sky: light-dark(#cdeaf8, #21394c);
+  --sky: light-dark(var(--logo-blue-nav), #21394c);
   --light: light-dark(#9fd8f0, #264451);
   --mid: light-dark(#7fc3e6, #5793b3);
   --deep: var(--brand-blue-text);

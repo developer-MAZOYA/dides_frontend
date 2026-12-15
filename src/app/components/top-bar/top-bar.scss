@@ -2,7 +2,8 @@
 .inner {
   width: min(100%, 1440px);
   margin-inline: auto;
-  padding: .12rem clamp(.8rem, 3vw, 2.5rem);
+  align-items: center;
+  padding: .2rem clamp(.8rem, 3vw, 2.5rem);
   display: flex;
   flex-wrap: wrap;
   gap: 0 clamp(.65rem, 2vw, 1.75rem);
@@ -18,5 +19,9 @@ a {
 }
 a:hover { text-decoration: underline; }
 mat-icon { width: 18px; height: 18px; font-size: 18px; flex: none; }
-.inner a:last-child { margin-inline-start: auto; }
-@media (max-width: 540px) { .inner a:last-child { margin-inline-start: 0; } }
+app-theme-toggle { margin-inline-start: auto; }
+@media (max-width: 430px) {
+  .inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .inner a { grid-column: 1; min-height: 28px; justify-self: start; }
+  app-theme-toggle { grid-column: 2; grid-row: 1 / span 2; }
+}
