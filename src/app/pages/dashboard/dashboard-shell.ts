@@ -65,12 +65,11 @@ export class DashboardShellComponent {
         ],
       },
       { label: 'Finance', icon: 'payments', links: [
+        { url: '/dashboard/student/finance', label: 'My fees & payments', icon: 'account_balance_wallet', show: role === 'STUDENT' },
         { url: '/dashboard/admin/registration-finance', label: 'Fees, charges & statements', icon: 'receipt_long', show: can('FINANCE_VIEW') },
       ] },
       { label: 'Campus services', icon: 'hotel', links: [
-        { url: '/dashboard/accommodation', label: 'Accommodation', icon: 'bed', show: can('ACCOMMODATION_MANAGE') },
-        { url: '/portal/announcements', label: 'College announcements', icon: 'campaign', show: role === 'STUDENT' },
-        { url: '/contact', label: 'Student support', icon: 'support_agent', show: role === 'STUDENT' },
+        { url: '/dashboard/accommodation', label: 'Accommodation', icon: 'bed', show: role !== 'STUDENT' && can('ACCOMMODATION_MANAGE') },
       ] },
       { label: 'Administration', icon: 'manage_accounts', links: [
         { url: '/dashboard/users', label: 'Users, roles & permissions', icon: 'admin_panel_settings', show: can('USER_READ') },

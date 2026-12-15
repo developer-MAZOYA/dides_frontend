@@ -53,6 +53,13 @@ export const routes: Routes = [
         title: 'Annual Student Registration | DIDES',
       },
       {
+        path: 'student/finance',
+        canActivate: [roleGuard],
+        data: { roles: ['STUDENT'] },
+        loadComponent: () => import('./pages/dashboard/student-finance').then(m => m.StudentFinanceComponent),
+        title: 'My Finances | DIDES',
+      },
+      {
         path: 'admin/registration-finance',
         canActivate: [permissionGuard],
         data: { permissions: ['FINANCE_VIEW'], finance: true },
