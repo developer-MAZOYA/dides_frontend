@@ -1,4 +1,4 @@
-<div class="workspace-shell" [class.menu-open]="menuOpen()" [class.nav-collapsed]="collapsed()"
+<div class="workspace-shell" [class.menu-open]="menuOpen()" [class.nav-collapsed]="collapsed()" [class.student-workspace]="auth.role() === 'STUDENT'"
   (keydown.escape)="menuOpen() && dismissMenu(menuTrigger)">
   <a class="skip-link" href="#workspace-content">Skip to content</a>
   @if (menuOpen()) {

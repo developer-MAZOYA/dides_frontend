@@ -1,0 +1,44 @@
+:host { display: block; }
+.student-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: .8rem;
+  margin-bottom: 1.2rem;
+}
+.student-heading h1 { font-size: clamp(1.55rem, 3vw, 2.15rem); line-height: 1.18; margin: 0; letter-spacing: -.035em; }
+.student-heading p { margin: .45rem 0 0; color: var(--work-soft); overflow-wrap: anywhere; }
+.student-heading p span { font-weight: 650; }
+.student-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: .95rem 1rem;
+  margin-bottom: 1rem;
+}
+.student-metric { display: flex; gap: .65rem; align-items: center; }
+.student-metric > mat-icon { padding: .55rem; box-sizing: content-box; background: var(--brand-cyan-soft); color: var(--brand-blue-text); border-radius: 10px; flex: none; }
+.student-gpa > mat-icon { background: var(--brand-pink-soft); color: var(--work-accent); }
+.student-metric span, .registration-row small { color: var(--work-soft); display: block; font-size: .82rem; }
+.student-metric strong { display: block; font-size: 1.25rem; }
+.student-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.student-services { margin-bottom: 1rem; }
+.student-services h2 { display: flex; gap: .55rem; align-items: center; }
+.student-services h2 mat-icon { color: var(--brand-blue-text); flex: none; }
+.registration-row { display: flex; flex-wrap: wrap; gap: .65rem; justify-content: space-between; align-items: center; padding: .7rem 0; border-top: 1px solid var(--work-line); }
+.student-services section > a { margin-top: .75rem; }
+.student-actions a {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 44px;
+  padding: .4rem .55rem;
+  border-radius: 8px;
+  font-size: .88rem;
+  text-decoration: none;
+}
+.student-actions a:hover { background: var(--brand-cyan-soft); text-decoration: underline; }
+.student-actions a mat-icon { flex: none; color: var(--brand-blue-text); }
+@media (max-width: 1040px) {
+  .student-layout { grid-template-columns: minmax(0, 1fr); }
+}

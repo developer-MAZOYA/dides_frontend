@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 
 type Theme = 'light' | 'dark';
+type ThemeSelection = Theme | 'system';
 const preferenceKey = 'dides.theme';
 
 @Injectable({ providedIn: 'root' })
@@ -9,14 +10,13 @@ export class ThemeService {
   private readonly document = inject(DOCUMENT);
   private readonly window = this.document.defaultView;
   private readonly systemTheme = this.window?.matchMedia?.('(prefers-color-scheme: dark)');
-  private preference = this.readPreference();
-  readonly mode = signal<Theme>(this.preference ?? (this.systemTheme?.matches ? 'dark' : 'light'));
-  readonly selection = signal<Theme | 'system'>(this.preference ?? 'system');
+  readonly selection = signal<ThemeSelection>(this.readPreference());
+  readonly mode = signal<Theme>(this.resolve(this.selection()));
 
   constructor() {
-    if (this.preference) this.document.documentElement.dataset['theme'] = this.preference;
-    this.systemTheme?.addEventListener('change', event => {
-      if (!this.preference) this.mode.set(event.matches ? 'dark' : 'light');
+    this.apply(this.selection());
+    this.systemTheme?.addEventListener('change', () => {
+      if (this.selection() === 'system') this.apply('system');
     });
   }
 
@@ -24,22 +24,28 @@ export class ThemeService {
     this.choose(this.mode() === 'dark' ? 'light' : 'dark');
   }
 
-  choose(selection: Theme | 'system'): void {
+  choose(selection: ThemeSelection): void {
     this.selection.set(selection);
-    this.preference = selection === 'system' ? null : selection;
-    this.mode.set(this.preference ?? (this.systemTheme?.matches ? 'dark' : 'light'));
-    if (this.preference) this.document.documentElement.dataset['theme'] = this.preference;
-    else delete this.document.documentElement.dataset['theme'];
+    this.apply(selection);
     try {
-      if (this.preference) this.window?.localStorage.setItem(preferenceKey, this.preference);
-      else this.window?.localStorage.removeItem(preferenceKey);
+      this.window?.localStorage.setItem(preferenceKey, selection);
     } catch { /* Storage can be unavailable. */ }
   }
 
-  private readPreference(): Theme | null {
+  private resolve(selection: ThemeSelection): Theme {
+    return selection === 'system' ? (this.systemTheme?.matches ? 'dark' : 'light') : selection;
+  }
+
+  private apply(selection: ThemeSelection): void {
+    const mode = this.resolve(selection);
+    this.mode.set(mode);
+    this.document.documentElement.dataset['theme'] = mode;
+  }
+
+  private readPreference(): ThemeSelection {
     try {
       const value = this.window?.localStorage.getItem(preferenceKey);
-      return value === 'light' || value === 'dark' ? value : null;
-    } catch { return null; }
+      return value === 'light' || value === 'dark' || value === 'system' ? value : 'light';
+    } catch { return 'light'; }
   }
 }

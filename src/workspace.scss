@@ -5,9 +5,9 @@
   --brand-purple-dark: light-dark(#872e99, #e4a7ed);
   --brand-pink-soft: light-dark(#f8edf9, #302336);
   --brand-cyan: #7fc3e6;
-  --brand-cyan-soft: light-dark(#e8f6fd, #1a2f41);
+  --brand-cyan-soft: light-dark(var(--logo-pale-blue), #1a2f41);
   --brand-blue-text: light-dark(#2a6f9e, #91cdec);
-  --work-bg: light-dark(#f3f8fb, #101923);
+  --work-bg: light-dark(var(--logo-pale-blue), #101923);
   --work-ink: var(--brand-navy);
   --work-soft: light-dark(#4c687c, #adbfce);
   --work-line: light-dark(#d4e2ea, #324555);

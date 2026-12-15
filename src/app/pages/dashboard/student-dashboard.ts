@@ -1,6 +1,6 @@
 import { Registration, RegistrationService } from '../../services/registration.service';
 import { MatIconModule } from '@angular/material/icon';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AcademicResult, AcademicStanding, AcademicSubject } from '../../models/academic.models';
@@ -8,13 +8,21 @@ import { AcademicService } from '../../services/academic.service';
 
 @Component({
   selector: 'app-student-dashboard',
-  imports: [MatIconModule, DecimalPipe, RouterLink],
+  imports: [MatIconModule, DatePipe, DecimalPipe, RouterLink],
   templateUrl: './student-dashboard.html',
+  styleUrl: './student-dashboard.scss',
 })
 export class StudentDashboardComponent implements OnInit {
   private readonly api = inject(AcademicService);
   private readonly registration = inject(RegistrationService);
   readonly profile = signal<Registration | null>(null);
+  readonly registrationError = signal(false);
+  readonly registrationLabels: Record<Registration['state'], string> = {
+    AWAITING_FINANCE: 'Awaiting finance review',
+    BALANCE_DUE: 'Balance due',
+    READY: 'Ready to register',
+    REGISTERED: 'Registered',
+  };
   readonly room = signal<{ room?: string; bed?: string } | null>(null);
   readonly registered = signal<boolean | null>(null);
   readonly subjects = signal<AcademicSubject[] | null>(null);
@@ -24,6 +32,11 @@ export class StudentDashboardComponent implements OnInit {
   readonly creditLoad = computed(() => this.subjects()?.reduce((sum, subject) => sum + subject.credits, 0));
 
   ngOnInit(): void {
+    this.loadRegistration();
+  }
+
+  loadRegistration(): void {
+    this.registrationError.set(false);
     this.registration.mine().subscribe({
       next: registration => {
         this.profile.set(registration);
@@ -31,7 +44,10 @@ export class StudentDashboardComponent implements OnInit {
         this.registered.set(active);
         if (active) this.refresh();
       },
-      error: () => this.registered.set(false),
+      error: error => {
+        if (error.status === 404) this.registered.set(false);
+        else this.registrationError.set(true);
+      },
     });
   }
 

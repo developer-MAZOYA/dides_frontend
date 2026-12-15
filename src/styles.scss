@@ -34,7 +34,7 @@ body {
   height: 100%;
 }
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --surface: light-dark(#fff, #17212d);
   --on-navy-soft: #e8f6fd;
   --on-navy-accent: #cdeaf8;
@@ -42,7 +42,7 @@ body {
   --danger-surface: light-dark(#fff5f5, #3b252e);
   --success-text: light-dark(#166534, #a2e4ba);
   --success-surface: light-dark(#ecfdf3, #1e3a31);
-  --surface-muted: light-dark(#f7f9fd, #202d3b);
+  --surface-muted: light-dark(#f1faff, #202d3b);
   --logo-plate: #fff;
   --navy-fill: light-dark(#163d5c, #142b40);
   --navy-fill-hover: light-dark(#214f70, #1c3e55);
@@ -50,7 +50,8 @@ body {
   --purple-fill: light-dark(#b13fc8, #81469a);
   --action-fill: light-dark(#872e99, #85439e);
   --action-hover: light-dark(#872e99, #9752ae);
-  --pale: light-dark(#e8f6fd, #1a2b39);
+  --logo-pale-blue: color-mix(in srgb, #7ce6fc 22%, white);
+  --pale: light-dark(var(--logo-pale-blue), #1a2b39);
   --sky: light-dark(#cdeaf8, #21394c);
   --light: light-dark(#9fd8f0, #264451);
   --mid: light-dark(#7fc3e6, #5793b3);

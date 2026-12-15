@@ -55,6 +55,8 @@ export class DashboardShellComponent {
       ] },
       { label: 'Campus services', icon: 'hotel', links: [
         { url: '/dashboard/accommodation', label: 'Accommodation', icon: 'bed', show: can('ACCOMMODATION_MANAGE') },
+        { url: '/portal/announcements', label: 'College announcements', icon: 'campaign', show: role === 'STUDENT' },
+        { url: '/contact', label: 'Student support', icon: 'support_agent', show: role === 'STUDENT' },
       ] },
       { label: 'Administration', icon: 'manage_accounts', links: [
         { url: '/dashboard/users', label: 'Users, roles & permissions', icon: 'admin_panel_settings', show: can('USER_READ') },
