@@ -1,10 +1,10 @@
-<header class="site-header">
+<header class="site-header" (keydown.escape)="open.set(false)">
   <div class="institution">
     <a class="institution-logo" routerLink="/" aria-label="DIDES home">
       <img src="/dides.png" alt="" width="88" height="88" fetchpriority="high">
     </a>
     <div class="institution-copy">
-      <p class="institution-name">Dodoma Institute of Development and Entrepreneurship Studies</p>
+      <p class="institution-name">Dodoma Institute of Development and Entrepreneurship Studies (DIDES)</p>
       <p class="registration" lang="sw">Chuo kimesajiliwa na serikali <strong>REG/BTP/085</strong></p>
     </div>
     <div class="institution-logo">
@@ -19,11 +19,13 @@
         <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="{exact: true}" (click)="open.set(false)">{{ item.label }}</a>
       }
-      <a [routerLink]="auth.isLoggedIn() ? auth.homePath() : '/login'" (click)="open.set(false)">
-        <mat-icon>account_circle</mat-icon> {{ auth.isLoggedIn() ? 'My dashboard' : 'Sign in' }}
+    </nav>
+    <div class="site-actions" aria-label="Quick actions">
+      <a class="work-button secondary account-link" [attr.aria-label]="auth.isLoggedIn() ? 'My dashboard' : 'Sign in'" [routerLink]="auth.isLoggedIn() ? auth.homePath() : '/login'" (click)="open.set(false)">
+        <mat-icon aria-hidden="true">account_circle</mat-icon><span>{{ auth.isLoggedIn() ? 'My dashboard' : 'Sign in' }}</span>
       </a>
       <a class="work-button" routerLink="/portal" (click)="open.set(false)">Admissions</a>
-    </nav>
-    <app-theme-toggle />
+      <app-theme-toggle />
+    </div>
   </div>
 </header>

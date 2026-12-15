@@ -1,3 +1,5 @@
 .top-bar { background: var(--navy-fill); color: #f3f4ff; }
 .inner { width: min(100%, 1290px); margin: auto; padding: .4rem clamp(1rem, 3vw, 2rem); display: flex; flex-wrap: wrap; gap: .3rem 1.15rem; }
 a { color: inherit; font-size: .74rem; text-underline-offset: .22rem; }
+.inner a:last-child { margin-inline-start: auto; }
+@media (max-width: 540px) { .inner a:last-child { margin-inline-start: 0; } }

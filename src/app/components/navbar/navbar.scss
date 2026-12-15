@@ -6,8 +6,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: clamp(.65rem, 3vw, 2rem);
-  padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem);
+  gap: clamp(1.5rem, 5vw, 5rem);
+  padding: clamp(1.65rem, 4vw, 3rem) clamp(1rem, 4vw, 3rem);
 }
 .institution-logo {
   display: grid;
@@ -19,14 +19,14 @@
   background: var(--logo-plate);
 }
 .institution-logo img { width: 100%; height: 100%; object-fit: contain; }
-.institution-copy { text-align: center; }
+.institution-copy { text-align: center; max-width: 44rem; justify-self: center; text-transform: uppercase; }
 .institution-name {
   margin: 0;
   color: var(--navy);
-  font-size: clamp(.87rem, 2.35vw, 1.68rem);
+  font-size: clamp(.92rem, 1.85vw, 1.6rem);
   font-weight: 750;
   line-height: 1.25;
-  letter-spacing: -.025em;
+  letter-spacing: .025em;
   text-wrap: balance;
 }
 .registration {
@@ -35,7 +35,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: .25rem .6rem;
-  margin: .6rem 0 0;
+  margin: .9rem 0 0;
   color: var(--muted);
   font-size: clamp(.72rem, 1.4vw, .95rem);
 }
@@ -47,22 +47,46 @@
   white-space: nowrap;
 }
 .site-nav {
-  min-height: 62px;
-  padding: .55rem clamp(1rem, 3vw, 2rem);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: clamp(.7rem, 3vw, 2rem);
+  min-height: 66px;
+  padding: .65rem clamp(1rem, 4vw, 3rem);
   border-top: 1px solid var(--work-line);
+  max-width: 1290px;
+  margin-inline: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .8rem 1.5rem;
 }
-nav { display: flex; gap: clamp(.7rem, 2.3vw, 1.65rem); align-items: center; }
-nav > a:not(.work-button) { color: var(--work-ink); font-size: .9rem; text-decoration: none; font-weight: 600; }
-nav > a.active:not(.work-button), nav > a:hover:not(.work-button) { color: var(--work-accent); text-decoration: underline; text-underline-offset: .3rem; }
+nav, .site-actions { display: flex; align-items: center; }
+nav { gap: clamp(.25rem, 1vw, 1rem); }
+.site-actions { gap: .55rem; }
+nav > a {
+  color: var(--work-ink);
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  padding: .45rem .7rem;
+  border-radius: 8px;
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+nav > a.active, nav > a:hover { background: var(--brand-pink-soft); color: var(--work-accent); }
 .menu-toggle { display: none; }
+
 @media (max-width: 880px) {
-  .site-nav { flex-wrap: wrap; justify-content: space-between; }
+  .site-nav { flex-wrap: wrap; }
   .menu-toggle { display: inline-flex; }
   nav { order: 1; display: none; flex-basis: 100%; flex-wrap: wrap; border-top: 1px solid var(--work-line); padding-top: .65rem; }
   nav.open { display: flex; }
-  nav > a { min-height: 42px; display: inline-flex; align-items: center; }
+}
+
+@media (max-width: 600px) {
+  .institution { grid-template-columns: 1fr 1fr; gap: 1rem 2rem; justify-items: center; }
+  .institution-copy { grid-column: 1 / -1; order: 1; }
+  .institution-logo { width: clamp(3.8rem, 14vw, 5.3rem); }
+  .site-nav { gap: .45rem; padding-inline: .7rem; }
+  .site-actions { gap: .3rem; }
+  .account-link { width: 42px; padding-inline: 0; }
+  .account-link span { display: none; }
 }
