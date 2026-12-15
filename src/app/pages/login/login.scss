@@ -44,3 +44,24 @@ input:focus { outline: 2px solid var(--brand-purple); outline-offset: 2px; }
 
 .sign-in-brand app-theme-toggle { position: absolute; inset: .65rem .65rem auto auto; }
 .college { padding-inline-end: 2.4rem; }
+
+@media (min-width: 850px) {
+  .sign-in {
+    grid-template-columns: minmax(285px, 390px) minmax(380px, 480px);
+    justify-content: center;
+    align-items: stretch;
+    justify-items: stretch;
+    background: radial-gradient(ellipse at 6% 0%, var(--sky), var(--work-bg) 64%);
+  }
+  .sign-in-brand, .sign-in-content { width: 100%; }
+  .sign-in-brand {
+    align-content: center;
+    background: var(--navy-fill);
+    border-radius: 14px 0 0 14px;
+    border-top: 0;
+    border-inline-start: 4px solid var(--gold);
+  }
+  .sign-in-brand .college { color: white; }
+  .sign-in-brand .return-link { color: var(--on-navy-accent); }
+  .sign-in-content { border-radius: 0 14px 14px 0; }
+}

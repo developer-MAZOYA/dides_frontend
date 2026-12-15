@@ -1,6 +1,7 @@
 import { MatIconModule } from '@angular/material/icon';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ANNOUNCEMENTS } from '../../data/announcements';
 import { HeroComponent } from '../../components/hero/hero';
 
 @Component({
@@ -41,19 +42,12 @@ export class HomeComponent {
     { icon: 'business_center', title: 'Entrepreneurship', text: 'Business and entrepreneurship skills for self-reliance.' },
   ];
 
-  news = [
-    {
-      date: '16 Oct 2026',
-      title: 'Dirisha la udahili mwaka wa masomo 2026/2027 kwa muhula wa mwezi wa tisa',
-      text: 'Applications are open for the September 2026/2027 intake.',
-      link: 'https://dides.ac.tz/?p=67608',
-    },
-    {
-      date: '16 Oct 2026',
-      title: 'Dirisha la udahili mwaka wa masomo 2026/2027 kwa muhula wa mwezi wa tatu',
-      text: 'Applications are open for the March 2026/2027 intake.',
-      link: 'https://dides.ac.tz/?p=67609',
-    },
+  readonly news = ANNOUNCEMENTS;
+  readonly access = [
+    { icon: 'description', label: 'Start an application', route: '/portal/apply' },
+    { icon: 'fact_check', label: 'Check application status', route: '/portal/status' },
+    { icon: 'school', label: 'Browse programmes', route: '/programmes' },
+    { icon: 'assignment', label: 'Forms and requirements', route: '/portal/forms' },
   ];
   gallery = [
   {

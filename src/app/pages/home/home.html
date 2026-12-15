@@ -1,99 +1,86 @@
 <app-hero />
 
-<section class="intro container">
-  <div>
-      <h2>Building skills for <span>public service</span> and community development</h2>
-    <p>
-      The Dodoma Institute of Development and Entrepreneurship Studies is registered by NACTVET with
-      accreditation status. We are located at Nzuguni Ward, about 2 kilometres from the Dodoma Bus Terminal.
-    </p>
-    <a routerLink="/about" class="btn btn-primary">About the institute</a>
+<nav class="quick-access" aria-label="Admissions quick links">
+  @for (link of access; track link.route) {
+    <a [routerLink]="link.route"><mat-icon aria-hidden="true">{{ link.icon }}</mat-icon><span>{{ link.label }}</span><mat-icon class="arrow" aria-hidden="true">arrow_forward</mat-icon></a>
+  }
+</nav>
+
+<section class="container programmes" aria-labelledby="programmes-heading">
+  <div class="section-heading">
+    <h2 id="programmes-heading">Explore our programmes</h2>
+    <a routerLink="/programmes" class="btn btn-outline">All programmes</a>
   </div>
-
-  <div class="vm">
-    <div class="vm-card">
-      <h3>Our Vision</h3>
-      <p>To be a centre of excellence in public administration studies and other public service related disciplines in the country.</p>
-    </div>
-    <div class="vm-card">
-      <h3>Our Mission</h3>
-      <p>To engage in excellent teaching and improve the efficiency and effectiveness of public administration through competency-based training and applied research.</p>
-    </div>
-  </div>
-</section>
-
-<section class="band">
-  <div class="container">
-      <h2 class="section-title">Courses we <span>offer</span></h2>
-    <p class="section-sub">Certificate and diploma training designed for practical work in communities and farms.</p>
-
-    <div class="carousel">
-      @for (p of programmes; track p.title) {
-        <article class="program-card">
-          <img [src]="p.image" [alt]="p.title" />
-          <div class="body">
-            <span class="level">{{ p.level }}</span>
-            <h3>{{ p.title }}</h3>
-            <p>{{ p.description }}</p>
-            <a routerLink="/programmes" [fragment]="p.id">View programme <mat-icon>arrow_forward</mat-icon></a>
-          </div>
-        </article>
-      }
-    </div>
-  </div>
-</section>
-
-<section class="container">
-  <h2 class="section-title">What makes us <span>different</span></h2>
-  <p class="section-sub">Training that combines theory, practice, and entrepreneurship.</p>
-
-  <div class="features">
-    @for (f of features; track f.title) {
-      <div class="feature">
-        <span class="icon"><mat-icon>{{ f.icon }}</mat-icon></span>
-        <h3>{{ f.title }}</h3>
-        <p>{{ f.text }}</p>
-      </div>
+  <div class="programme-grid">
+    @for (programme of programmes; track programme.id) {
+      <a class="programme-card" routerLink="/programmes" [fragment]="programme.id">
+        <img [src]="programme.image" alt="" loading="lazy">
+        <div class="programme-content">
+          <p>{{ programme.level }}</p>
+          <h3>{{ programme.title }}</h3>
+          <p>{{ programme.description }}</p>
+          <mat-icon aria-hidden="true">north_east</mat-icon>
+        </div>
+      </a>
     }
   </div>
 </section>
-<section class="band">
-  <div class="container">
-      <h2 class="section-title">Life at <span>DIDES</span></h2>
-    <p class="section-sub">Graduations, staff and students celebrating their achievements.</p>
 
-   <div class="gallery">
-  @for (g of gallery; track g.src) {
-    <figure class="tile">
-      <img [src]="g.src" [alt]="g.caption" loading="lazy" />
-      <figcaption>{{ g.caption }}</figcaption>
-    </figure>
-  }
-</div>
-  </div>
-</section>
-<section class="band">
-  <div class="container">
-      <h2 class="section-title">Announcements</h2>
-
-    <div class="news-grid">
-      @for (n of news; track n.link) {
-        <article class="news-card">
-          <time>{{ n.date }}</time>
-          <h3>{{ n.title }}</h3>
-          <p>{{ n.text }}</p>
-          <a [href]="n.link" target="_blank" rel="noopener">Read more →</a>
-        </article>
+<section class="institute-band">
+  <div class="container institute">
+    <div>
+      <h2>Building skills for public service and community development</h2>
+      <p>DIDES is registered by NACTVET and is located in Nzuguni Ward, about 2 kilometres from the Dodoma Bus Terminal.</p>
+      <a routerLink="/about" class="btn btn-primary">About the institute</a>
+    </div>
+    <div class="mission-grid">
+      <article><h3>Our vision</h3><p>To be a centre of excellence in public administration studies and other public service related disciplines in the country.</p></article>
+      <article><h3>Our mission</h3><p>To engage in excellent teaching and improve the efficiency and effectiveness of public administration through competency-based training and applied research.</p></article>
+    </div>
+    <div class="feature-grid">
+      @for (feature of features; track feature.title) {
+        <article><mat-icon aria-hidden="true">{{ feature.icon }}</mat-icon><h3>{{ feature.title }}</h3><p>{{ feature.text }}</p></article>
       }
     </div>
   </div>
 </section>
 
-<section class="cta">
-  <h2>Ready to start your journey?</h2>
-  <p>Applications are open for the March and September 2026/2027 intakes.</p>
-  <div class="actions">
-    <a routerLink="/apply" class="btn btn-primary">Apply Now →</a>
-    <a routerLink="/contact" class="btn btn-white">Contact Us</a>
+<section class="container" aria-labelledby="news-heading">
+  <div class="section-heading"><h2 id="news-heading">News and announcements</h2><a routerLink="/news" class="btn btn-outline">News centre</a></div>
+  <div class="news-list">
+    @for (item of news; track item.title) {
+      <article>
+        <span>{{ item.date }}</span>
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.body }}</p>
+        @if (item.link) { <a [href]="item.link">Read announcement <mat-icon aria-hidden="true">arrow_forward</mat-icon></a> }
+        @else { <a routerLink="/contact">Contact admissions <mat-icon aria-hidden="true">arrow_forward</mat-icon></a> }
+      </article>
+    }
+  </div>
+</section>
+
+<section id="gallery" class="gallery-band">
+  <div class="container">
+    <div class="section-heading"><h2>Life at DIDES</h2></div>
+    <div class="gallery">
+      @for (photo of gallery; track photo.src) {
+        <figure>
+          <img [src]="photo.src" [alt]="photo.caption" loading="lazy">
+          <figcaption>{{ photo.caption }}</figcaption>
+        </figure>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="container admission-callout">
+  <div>
+    <h2>Apply to DIDES</h2>
+    <p>Explore the March and September 2026/2027 intakes.</p>
+  </div>
+  <div class="work-actions">
+    <a routerLink="/portal/apply" class="btn btn-primary">Start application</a>
+    <a routerLink="/contact" class="btn btn-outline">Contact us</a>
   </div>
 </section>

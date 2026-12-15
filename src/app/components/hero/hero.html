@@ -1,16 +1,31 @@
-<section class="hero">
-  <div class="content">
-    <p class="intake">2026/2027 admissions</p>
-    <h1>Study at DIDES</h1>
-    <p>Explore practical certificate and diploma programmes in community development and agricultural production in Dodoma.</p>
-    <div class="hero-actions">
-      <a routerLink="/portal/apply" class="btn btn-primary">Apply for admission <mat-icon>arrow_forward</mat-icon></a>
-      <a routerLink="/programmes" class="btn btn-outline">Explore programmes</a>
+<section class="showcase" aria-label="DIDES highlights">
+  <img class="showcase-image" [src]="slide().image" alt="" fetchpriority="high">
+  <div class="showcase-inner">
+    <div class="bulletin" aria-label="Admissions announcements">
+      <span class="bulletin-label">Announcements</span>
+      <a routerLink="/portal/announcements" aria-live="polite">{{ announcement().title }}</a>
+      <div class="bulletin-controls">
+        <button type="button" (click)="moveAnnouncement(-1)" aria-label="Previous announcement"><mat-icon>chevron_left</mat-icon></button>
+        <button type="button" (click)="moveAnnouncement(1)" aria-label="Next announcement"><mat-icon>chevron_right</mat-icon></button>
+      </div>
     </div>
-    <a class="status-link" routerLink="/portal/status">Already applied? Check your status <mat-icon>chevron_right</mat-icon></a>
+    <div class="showcase-copy" aria-live="polite">
+      <p class="category">{{ slide().category }}</p>
+      <h1>{{ slide().title }}</h1>
+      <p class="description">{{ slide().description }}</p>
+      <a class="btn btn-gold" [routerLink]="slide().path" [fragment]="slide().section || undefined">
+        {{ slide().action }} <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+      </a>
+    </div>
+    <div class="slide-controls" aria-label="Highlight controls">
+      <div class="slide-tabs">
+        @for (item of slides; track item.title; let i = $index) {
+          <button type="button" [class.current]="index() === i" [attr.aria-pressed]="index() === i"
+            [attr.aria-label]="item.title" (click)="index.set(i)"></button>
+        }
+      </div>
+      <button type="button" (click)="moveSlide(-1)" aria-label="Previous highlight"><mat-icon>arrow_back</mat-icon></button>
+      <button type="button" (click)="moveSlide(1)" aria-label="Next highlight"><mat-icon>arrow_forward</mat-icon></button>
+    </div>
   </div>
-  <figure>
-    <img src="https://dides.ac.tz/wp-content/uploads/2023/10/dides_41587_20221215142829_grad3.jpg"
-      alt="DIDES graduates at their ceremony" fetchpriority="high" />
-  </figure>
 </section>

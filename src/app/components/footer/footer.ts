@@ -22,7 +22,8 @@ export class FooterComponent {
     { label: 'Programmes', url: '/programmes', external: false },
     { label: 'News', url: '/news', external: false },
     { label: 'Contact Us', url: '/contact', external: false },
-    { label: 'Apply Now', url: '/apply', external: false },
+    { label: 'Apply Now', url: '/portal/apply', external: false },
+    { label: 'Check Application Status', url: '/portal/status', external: false },
     { label: 'Academic Results', url: 'https://dides.ac.tz/dis/results/index', external: true },
     { label: 'Staff Login', url: 'https://dides.ac.tz/dis/index', external: true },
   ];

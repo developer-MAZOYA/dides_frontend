@@ -6,8 +6,9 @@ import { Component } from '@angular/core';
   selector: 'app-contact',
   template: `
     <section class="container">
-      <h1>Contact Us</h1>
-      <p>We are happy to answer your questions about admissions, programmes and services.</p>
+      <header class="public-page-heading">
+        <div><h1>Contact DIDES</h1><p>Get help with admissions, programmes and college services.</p></div>
+      </header>
 
       <div class="contact-grid p-grid">
         <div class="work-panel">

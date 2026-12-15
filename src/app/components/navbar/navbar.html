@@ -1,4 +1,4 @@
-<header class="site-header" (keydown.escape)="open.set(false)">
+<header class="site-header">
   <div class="institution">
     <a class="institution-logo" routerLink="/" aria-label="DIDES home">
       <img src="/dides.png" alt="" width="88" height="88" fetchpriority="high">
@@ -11,21 +11,40 @@
       <img src="/NACTVET.png" alt="NACTVET" width="88" height="88">
     </div>
   </div>
+</header>
+<div class="navigation-band" (keydown.escape)="closeMenus()">
   <div class="site-nav">
     <button class="work-button secondary menu-toggle" type="button" [attr.aria-expanded]="open()"
-      aria-controls="public-navigation" (click)="open.update(value => !value)"><mat-icon>{{ open() ? 'close' : 'menu' }}</mat-icon> Menu</button>
+      aria-controls="public-navigation" (click)="open.update(value => !value)"><mat-icon aria-hidden="true">{{ open() ? 'close' : 'menu' }}</mat-icon> Menu</button>
     <nav id="public-navigation" [class.open]="open()" aria-label="Main navigation">
-      @for (item of links; track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{exact: true}" (click)="open.set(false)">{{ item.label }}</a>
-      }
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" ariaCurrentWhenActive="page" (click)="closeMenus()">Home</a>
+      <a routerLink="/about" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">About</a>
+      <div class="nav-group">
+        <button type="button" [attr.aria-expanded]="submenu() === 'study'" aria-controls="study-menu" (click)="toggleGroup('study')">Study <mat-icon aria-hidden="true">expand_more</mat-icon></button>
+        <div id="study-menu" class="nav-popover" [hidden]="submenu() !== 'study'">
+          @for (link of studyLinks; track link.label) {
+            <a [routerLink]="link.path" [fragment]="link.fragment" (click)="closeMenus()">{{ link.label }}</a>
+          }
+        </div>
+      </div>
+      <div class="nav-group">
+        <button type="button" [attr.aria-expanded]="submenu() === 'admissions'" aria-controls="admissions-menu" (click)="toggleGroup('admissions')">Admissions <mat-icon aria-hidden="true">expand_more</mat-icon></button>
+        <div id="admissions-menu" class="nav-popover" [hidden]="submenu() !== 'admissions'">
+          @for (link of admissionsLinks; track link.label) {
+            <a [routerLink]="link.path" (click)="closeMenus()">{{ link.label }}</a>
+          }
+        </div>
+      </div>
+      <a routerLink="/news" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">News</a>
+      <a routerLink="/contact" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">Contact</a>
     </nav>
     <div class="site-actions" aria-label="Quick actions">
-      <a class="work-button secondary account-link" [attr.aria-label]="auth.isLoggedIn() ? 'My dashboard' : 'Sign in'" [routerLink]="auth.isLoggedIn() ? auth.homePath() : '/login'" (click)="open.set(false)">
+      <a class="work-button secondary account-link" [attr.aria-label]="auth.isLoggedIn() ? 'My dashboard' : 'Sign in'"
+        [routerLink]="auth.isLoggedIn() ? auth.homePath() : '/login'" (click)="closeMenus()">
         <mat-icon aria-hidden="true">account_circle</mat-icon><span>{{ auth.isLoggedIn() ? 'My dashboard' : 'Sign in' }}</span>
       </a>
-      <a class="work-button" routerLink="/portal" (click)="open.set(false)">Admissions</a>
-      <app-theme-toggle />
+      <a class="work-button" routerLink="/portal/apply" (click)="closeMenus()">Apply now</a>
+      <app-display-settings />
     </div>
   </div>
-</header>
+</div>

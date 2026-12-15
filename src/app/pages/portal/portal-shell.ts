@@ -345,7 +345,7 @@ interface NavItem {
       gap: 1rem;
       padding: 1rem 1.8rem;
       background: var(--surface);
-      border-bottom: 1px solid var(--work-line);
+      border-bottom: 2px solid var(--mid);
       box-shadow: 0 2px 10px rgba(25, 55, 75, .05);
     }
 

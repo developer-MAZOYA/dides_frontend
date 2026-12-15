@@ -8,11 +8,13 @@ import { FooterComponent } from '../components/footer/footer';
 @Component({
   selector: 'app-public-layout',
   imports: [RouterOutlet, TopBarComponent, NavbarComponent, FooterComponent],
+  styles: [`:host { display: block; } .skip-site { position: fixed; top: .5rem; left: .5rem; z-index: 60; transform: translateY(-160%); background: var(--surface); padding: .6rem; } .skip-site:focus { transform: none; }`],
   template: `
+    <a class="skip-site" href="#site-content">Skip to content</a>
     <app-top-bar />
     <app-navbar />
 
-    <main>
+    <main id="site-content" tabindex="-1">
       <router-outlet />
     </main>
 

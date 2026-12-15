@@ -8,6 +8,7 @@
       try {
         const theme = localStorage.getItem('dides.theme');
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        if (localStorage.getItem('dides.textSize') === 'large') document.documentElement.dataset.textSize = 'large';
       } catch {}
     </script>
     <title>DIDES | Dodoma Institute of Development and Entrepreneurship Studies</title>

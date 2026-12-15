@@ -1,6 +1,7 @@
 .programme-page { min-height: 62vh; }
 .programme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.25rem; }
-.programme-card { overflow: hidden; }
+.programme-card { overflow: hidden; scroll-margin-top: 5rem; }
+.programme-card:target { outline: 2px solid var(--work-accent); outline-offset: 3px; }
 .programme-card img { display: block; width: 100%; height: clamp(175px, 25vw, 255px); object-fit: cover; background: var(--brand-cyan-soft); }
 .programme-content { padding: clamp(1rem, 2vw, 1.45rem); }
 .programme-content h2 { font-size: 1.35rem; }
