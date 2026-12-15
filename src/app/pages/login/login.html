@@ -1,61 +1,65 @@
 <main class="sign-in">
-  <aside class="sign-in-brand" aria-label="DIDES">
+  <nav class="sign-in-navigation" aria-label="Sign-in navigation">
+    <a class="return-link" routerLink="/"><mat-icon aria-hidden="true">arrow_back</mat-icon> College website</a>
     <app-theme-toggle />
-    <a class="college" routerLink="/">
-      <img src="/dides.png" alt="" width="68" height="68">
-      <span><strong>DIDES</strong><small>Dodoma Institute of Development<br>and Entrepreneurship Studies</small></span>
-    </a>
-    <a class="return-link" routerLink="/"><mat-icon>arrow_back</mat-icon> Back to the college website</a>
-  </aside>
+  </nav>
+  <div class="sign-in-layout">
+    <aside class="sign-in-brand" aria-label="About DIDES">
+      <div class="brand-caption">
+        <p>Dodoma Institute of Development and Entrepreneurship Studies</p>
+        <h2>Learning at DIDES</h2>
+        <a routerLink="/programmes">Explore programmes <mat-icon aria-hidden="true">arrow_outward</mat-icon></a>
+      </div>
+    </aside>
+    <div class="sign-in-content">
+      <section class="sign-in-form" aria-labelledby="login-title">
+        <header>
+          <img class="login-logo" src="/dides.png" alt="DIDES crest" width="82" height="82">
+          <h1 id="login-title">Sign in to the DIDES portal</h1>
+          <p>Use your college account to access your dashboard.</p>
+        </header>
 
-  <div class="sign-in-content">
-    <section class="sign-in-form" aria-labelledby="login-title">
-      <header>
-        <h1 id="login-title">Sign in to DIDES</h1>
-        <p>Use the email and password for your DIDES account.</p>
-      </header>
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <fieldset [disabled]="loading()">
+            <div class="field">
+              <label for="login-email">Email address</label>
+              <input id="login-email" type="email" placeholder="Enter your email address" formControlName="email" autocomplete="username" required
+                [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+                [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'email-error' : null">
+              @if (form.controls.email.touched && form.controls.email.invalid) {
+                <small class="field-error" id="email-error">{{ form.controls.email.hasError('required') ? 'Enter your email address.' : 'Enter a valid email address.' }}</small>
+              }
+            </div>
 
-      <form [formGroup]="form" (ngSubmit)="submit()">
-        <fieldset [disabled]="loading()">
-          <div class="field">
-            <label for="login-email">Email address</label>
-            <input id="login-email" type="email" formControlName="email" autocomplete="username" required
-              [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
-              [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'email-error' : null">
-            @if (form.controls.email.touched && form.controls.email.invalid) {
-              <small class="field-error" id="email-error">{{ form.controls.email.hasError('required') ? 'Enter your email address.' : 'Enter a valid email address.' }}</small>
-            }
-          </div>
-
-          <div class="field">
-            <label for="login-password">Password</label>
-            <div class="password-control">
+            <div class="field">
+              <label for="login-password">Password</label>
               <input id="login-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
-                autocomplete="current-password" required
+                autocomplete="current-password" placeholder="Enter your password" required
                 [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
                 [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'password-error' : null">
-              <button type="button" class="password-toggle" aria-controls="login-password"
-                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-                (click)="showPassword.update(visible => !visible)">
-                <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
-              </button>
+              @if (form.controls.password.touched && form.controls.password.invalid) {
+                <small class="field-error" id="password-error">Enter your password.</small>
+              }
             </div>
-            @if (form.controls.password.touched && form.controls.password.invalid) {
-              <small class="field-error" id="password-error">Enter your password.</small>
+
+            <label class="password-option">
+              <input type="checkbox" aria-controls="login-password" [checked]="showPassword()"
+                (change)="showPassword.set($event.target.checked)">
+              Show password
+            </label>
+
+            @if (error(); as message) {
+              <p class="work-alert" role="alert">{{ message }}</p>
             }
-          </div>
+            <button class="work-button submit" type="submit">{{ loading() ? 'Signing in…' : 'Sign in' }} <mat-icon aria-hidden="true">arrow_forward</mat-icon></button>
+          </fieldset>
+        </form>
 
-          @if (error(); as message) {
-            <p class="work-alert" role="alert">{{ message }}</p>
-          }
-          <button class="work-button submit" type="submit">{{ loading() ? 'Signing in…' : 'Sign in' }} <mat-icon>arrow_forward</mat-icon></button>
-        </fieldset>
-      </form>
-
-      <footer class="sign-in-links">
-        <a routerLink="/portal/apply">Apply for admission</a>
-        <a routerLink="/contact">Get sign-in help</a>
-      </footer>
-    </section>
+        <footer class="sign-in-links">
+          <a routerLink="/portal/apply">Apply for admission</a>
+          <a routerLink="/contact">Get sign-in help</a>
+        </footer>
+      </section>
+    </div>
   </div>
 </main>

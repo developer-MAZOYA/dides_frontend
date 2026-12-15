@@ -1,23 +1,26 @@
 <header class="workspace-heading dashboard-banner">
-  <div>
-    <h1>{{ financeMode ? 'Registration finance' : 'Annual student registration' }}</h1>
-    <p>{{ financeMode ? 'Record verified payments, balances and approved fee waivers.' : 'Complete finance clearance and register for the current academic year.' }}</p>
+  <div class="dashboard-intro">
+    <mat-icon class="dashboard-emblem" aria-hidden="true">{{ financeMode ? 'account_balance_wallet' : 'how_to_reg' }}</mat-icon>
+    <div>
+      <h1>{{ financeMode ? 'Registration finance' : 'Annual student registration' }}</h1>
+      <p>{{ financeMode ? 'Record verified payments, balances and approved fee waivers.' : 'Complete finance clearance and register for the current academic year.' }}</p>
+    </div>
   </div>
   <button class="work-button secondary" type="button" (click)="load()" [disabled]="busy()">Refresh</button>
 </header>
 @if (error()) { <p class="work-alert" role="alert">{{ error() }}</p> }
 @if (notice()) { <p class="work-success" role="status">{{ notice() }}</p> }
 @if (financeMode) {
-  <section class="work-panel dashboard-panel" aria-labelledby="balance-summary">
-    <h2 id="balance-summary">Overall student balances</h2>
+  <details open class="work-panel dashboard-panel" aria-labelledby="balance-summary">
+    <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">account_balance_wallet</mat-icon><h2 id="balance-summary">Overall student balances</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
     <p class="work-muted">Current academic year across all students with reviewed fees.</p>
     <div class="work-metrics">
-      <div class="work-metric"><span>Total assessed</span><strong>TZS {{ totals().assessed / 100 | number:'1.2-2' }}</strong></div>
-      <div class="work-metric"><span>Verified payments</span><strong>TZS {{ totals().paid / 100 | number:'1.2-2' }}</strong></div>
-      <div class="work-metric"><span>Outstanding balances</span><strong>TZS {{ totals().outstanding / 100 | number:'1.2-2' }}</strong></div>
-      <div class="work-metric"><span>Credit balances</span><strong>TZS {{ totals().credit / 100 | number:'1.2-2' }}</strong></div>
+      <div class="work-metric"><span><mat-icon aria-hidden="true">receipt_long</mat-icon>Total assessed</span><strong>TZS {{ totals().assessed / 100 | number:'1.2-2' }}</strong></div>
+      <div class="work-metric"><span><mat-icon aria-hidden="true">verified</mat-icon>Verified payments</span><strong>TZS {{ totals().paid / 100 | number:'1.2-2' }}</strong></div>
+      <div class="work-metric"><span><mat-icon aria-hidden="true">pending_actions</mat-icon>Outstanding balances</span><strong>TZS {{ totals().outstanding / 100 | number:'1.2-2' }}</strong></div>
+      <div class="work-metric"><span><mat-icon aria-hidden="true">account_balance_wallet</mat-icon>Credit balances</span><strong>TZS {{ totals().credit / 100 | number:'1.2-2' }}</strong></div>
     </div>
-  </section>
+  </details>
   <section class="work-panel flush">
     <div class="work-toolbar">
       <label>Find student<input type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Name, email or registration number"></label>

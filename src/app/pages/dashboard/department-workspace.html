@@ -1,11 +1,14 @@
 <header class="workspace-heading dashboard-banner">
-  <div>
-    @switch (mode) {
-      @case ('academic') { <h1>Academic office</h1><p>Assign subjects, control semester score entry and publish programme timetables.</p> }
-      @case ('lecturer') { <h1>Lecturer workspace</h1><p>Record assessment marks for registered students in your assigned subjects.</p> }
-      @case ('accommodation') { <h1>Accommodation</h1><p>Allocate rooms and beds to students who completed annual registration.</p> }
-      @case ('timetables') { <h1>My timetables</h1><p>Download teaching and examination timetables for your programme and year of study.</p> }
-    }
+  <div class="dashboard-intro">
+    <mat-icon class="dashboard-emblem" aria-hidden="true">{{ mode === 'academic' ? 'account_balance' : mode === 'lecturer' ? 'grading' : mode === 'accommodation' ? 'hotel' : 'event' }}</mat-icon>
+    <div>
+      @switch (mode) {
+        @case ('academic') { <h1>Academic office</h1><p>Assign subjects, control semester score entry and publish programme timetables.</p> }
+        @case ('lecturer') { <h1>Lecturer workspace</h1><p>Record assessment marks for registered students in your assigned subjects.</p> }
+        @case ('accommodation') { <h1>Accommodation</h1><p>Allocate rooms and beds to students who completed annual registration.</p> }
+        @case ('timetables') { <h1>My timetables</h1><p>Download teaching and examination timetables for your programme and year of study.</p> }
+      }
+    </div>
   </div>
   @if (mode === 'academic') { <a class="work-button secondary" routerLink="/dashboard/academic-documents">Generate academic documents</a> }
 </header>
@@ -14,8 +17,8 @@
 @if (busy()) { <p class="work-muted" role="status">Working…</p> }
 
 @if (mode === 'academic') {
-  <section class="work-panel dashboard-panel">
-    <h2>Original certificate verification</h2>
+  <details open class="work-panel dashboard-panel">
+    <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">verified</mat-icon><h2>Original certificate verification</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
     <p>Record verification after inspecting the student’s original certificates.</p>
     <button class="work-button secondary" type="button" (click)="loadCertificates()">Refresh list</button>
     @if (certificateError()) { <p role="alert">{{ certificateError() }}</p> }
@@ -29,14 +32,14 @@
         </div>
       } @empty { <p>No pending student profiles.</p> }
     </div>
-  </section>
+  </details>
 }
 
 @if (office(); as data) {
   <section class="work-metrics" aria-label="Academic office overview">
-    <div class="work-metric"><span>Academic year</span><strong>{{ data.year }}/{{ data.year + 1 }}</strong></div>
-    <div class="work-metric"><span>Lecturer assignments</span><strong>{{ data.assignments.length }}</strong></div>
-    <div class="work-metric"><span>Published timetables</span><strong>{{ data.timetables.length }}</strong></div>
+    <div class="work-metric"><span><mat-icon aria-hidden="true">calendar_today</mat-icon>Academic year</span><strong>{{ data.year }}/{{ data.year + 1 }}</strong></div>
+    <div class="work-metric"><span><mat-icon aria-hidden="true">assignment_ind</mat-icon>Lecturer assignments</span><strong>{{ data.assignments.length }}</strong></div>
+    <div class="work-metric"><span><mat-icon aria-hidden="true">event_available</mat-icon>Published timetables</span><strong>{{ data.timetables.length }}</strong></div>
   </section>
   <div class="work-stack">
     <section class="work-panel">
@@ -61,8 +64,8 @@
       <div><button class="work-button" type="submit" [disabled]="busy() || progressionForm.invalid">Save progression rules</button></div>
     </form>
     <div class="work-columns">
-      <section class="work-panel">
-        <h2>Lecturer assignments</h2>
+      <details open class="work-panel">
+        <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">assignment_ind</mat-icon><h2>Lecturer assignments</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
         <form class="work-stack" (ngSubmit)="changeAssignment(lecturer, subject, true)">
           <div class="work-fields">
             <label>Programme<select name="programme" [ngModel]="programme" (ngModelChange)="selectProgramme($event)" [disabled]="busy()">
@@ -87,9 +90,9 @@
             </div>
           } @empty { <p class="work-muted">No assignments for this academic year.</p> }
         </div>
-      </section>
-      <section class="work-panel">
-        <h2>Publish a timetable</h2>
+      </details>
+      <details open class="work-panel">
+        <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">event</mat-icon><h2>Publish a timetable</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
         <form class="work-stack" (ngSubmit)="publish(timetableFile)">
           <div class="work-fields">
             <label>Programme<select name="timetableProgramme" [(ngModel)]="timetableProgramme" required>
@@ -115,20 +118,20 @@
             </div>
           }
         </div>
-      </section>
+      </details>
     </div>
   </div>
 }
 
 @if (mode === 'lecturer') {
   <section class="work-metrics" aria-label="Lecturer overview">
-    <div class="work-metric"><span>Assigned subjects</span><strong>{{ assigned().length }}</strong></div>
-    <div class="work-metric"><span>Subjects open for scoring</span><strong>{{ openSubjects() }}</strong></div>
-    @if (selected()) { <div class="work-metric"><span>Registered students in selected subject</span><strong>{{ roster().length }}</strong></div> }
+    <div class="work-metric"><span><mat-icon aria-hidden="true">menu_book</mat-icon>Assigned subjects</span><strong>{{ assigned().length }}</strong></div>
+    <div class="work-metric"><span><mat-icon aria-hidden="true">lock_open</mat-icon>Subjects open for scoring</span><strong>{{ openSubjects() }}</strong></div>
+    @if (selected()) { <div class="work-metric"><span><mat-icon aria-hidden="true">groups</mat-icon>Registered students in selected subject</span><strong>{{ roster().length }}</strong></div> }
   </section>
   <div class="work-columns">
-    <section class="work-panel">
-      <h2>Assigned subjects</h2>
+    <details open class="work-panel">
+      <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">menu_book</mat-icon><h2>Assigned subjects</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
       <button type="button" class="work-button secondary" [disabled]="busy()" (click)="loadLecturer()">Refresh assignments</button>
       <div class="work-rows">
         @for (row of assigned(); track row.id) {
@@ -138,7 +141,7 @@
           </div>
         } @empty { <p class="work-muted">No subjects assigned for this academic year.</p> }
       </div>
-    </section>
+    </details>
     @if (selected(); as row) {
       <form class="work-panel work-stack" (ngSubmit)="saveScore()">
         <h2>{{ row.name }} scores</h2>
@@ -162,9 +165,9 @@
 
 @if (mode === 'accommodation') {
   <section class="work-metrics" aria-label="Accommodation overview">
-    <div class="work-metric"><span>Registered students</span><strong>{{ rooms().length }}</strong></div>
-    <div class="work-metric"><span>Assigned beds</span><strong>{{ assignedBeds() }}</strong></div>
-    <div class="work-metric"><span>Students without rooms</span><strong>{{ rooms().length - assignedBeds() }}</strong></div>
+    <div class="work-metric"><span><mat-icon aria-hidden="true">groups</mat-icon>Registered students</span><strong>{{ rooms().length }}</strong></div>
+    <div class="work-metric"><span><mat-icon aria-hidden="true">bed</mat-icon>Assigned beds</span><strong>{{ assignedBeds() }}</strong></div>
+    <div class="work-metric"><span><mat-icon aria-hidden="true">hotel</mat-icon>Students without rooms</span><strong>{{ rooms().length - assignedBeds() }}</strong></div>
   </section>
   <div class="work-columns">
     <section class="work-panel flush">

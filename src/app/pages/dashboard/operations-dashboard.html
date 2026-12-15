@@ -1,5 +1,11 @@
 <header class="workspace-heading dashboard-banner">
-  <div><h1>{{ title() }} dashboard</h1><p>{{ description() }}</p></div>
+  <div class="dashboard-intro">
+    <mat-icon class="dashboard-emblem" aria-hidden="true">{{ role() === 'ADMIN' ? 'admin_panel_settings' : role() === 'DIRECTOR' ? 'insights' : role() === 'ADMISSIONUSER' ? 'assignment' : 'badge' }}</mat-icon>
+    <div>
+      <h1>{{ title() }} dashboard</h1>
+      <p>{{ description() }}</p>
+    </div>
+  </div>
   <div class="work-actions">
     @if (canReadApplications() && auth.can('REPORT_EXPORT')) {
       <button type="button" class="work-button secondary" (click)="exportAdmissions()" [disabled]="!applications()"><mat-icon>download</mat-icon> Export admissions summary</button>
@@ -75,31 +81,31 @@
         </div>
       </section>
 
-      <section class="work-panel">
-        <h2>First-choice programme demand</h2>
+      <details open class="work-panel">
+        <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">bar_chart</mat-icon><h2>First-choice programme demand</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
         @for (item of demand(); track item[0]) {
           <div class="work-chart-row">
             <span>{{ item[0] }}</span><strong>{{ item[1] }}</strong>
             <meter min="0" [max]="demand()[0][1]" [value]="item[1]" [attr.aria-label]="item[0] + ' applications'"></meter>
           </div>
         } @empty { <p class="work-muted">No first-choice programme data to display.</p> }
-      </section>
+      </details>
     } @else {
-      <section class="work-panel">
-        <h2>Active programme categories</h2>
+      <details open class="work-panel">
+        <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">category</mat-icon><h2>Active programme categories</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
         <div class="work-rows">
           @for (group of courseGroups(); track group[0]) {
             <div><span>{{ group[0] | titlecase }}</span><strong>{{ group[1] }}</strong></div>
           } @empty { <p class="work-muted">No programme data is available.</p> }
         </div>
         <a class="work-button" routerLink="/dashboard/programmes">Browse programmes and subjects</a>
-      </section>
+      </details>
     }
   </div>
 
   <aside class="work-stack">
-    <section class="work-panel">
-      <h2>Quick actions</h2>
+    <details open class="work-panel">
+      <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">bolt</mat-icon><h2>Quick actions</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
       <div class="work-link-stack">
         @if (canReadApplications()) {
           <a routerLink="/dashboard/admissions" [queryParams]="{ status: 'SUBMITTED' }">Open submitted applications <span>→</span></a>
@@ -114,26 +120,26 @@
         @if (auth.can('COURSE_READ')) { <a routerLink="/dashboard/programmes">Find a programme or subject <span>→</span></a> }
         <a routerLink="/portal/forms">Admissions requirements <span>→</span></a>
       </div>
-    </section>
+    </details>
     @if (canReadApplications()) {
-      <section class="work-panel">
-        <h2>Admissions pipeline</h2>
+      <details open class="work-panel">
+        <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">filter_alt</mat-icon><h2>Admissions pipeline</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
         <div class="work-rows">
           @for (status of statuses; track status) {
             <a routerLink="/dashboard/admissions" [queryParams]="{ status }"><span>{{ status | titlecase }}</span><strong>{{ applications() ? counts()[status] : '—' }}</strong></a>
           }
         </div>
-      </section>
+      </details>
     }
     @if (canReadUsers()) {
-      <section class="work-panel">
-        <h2>Accounts by role</h2>
+      <details open class="work-panel">
+        <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">groups</mat-icon><h2>Accounts by role</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
         <div class="work-rows">
           @for (group of userGroups(); track group.label) {
             <div><span>{{ group.label }}</span><strong>{{ users() ? group.count : '—' }}</strong></div>
           }
         </div>
-      </section>
+      </details>
     }
   </aside>
 </div>

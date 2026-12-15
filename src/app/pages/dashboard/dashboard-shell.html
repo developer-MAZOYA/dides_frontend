@@ -1,48 +1,65 @@
-<div class="workspace-shell" [class.menu-open]="menuOpen()" (keydown.escape)="menuOpen.set(false)">
+<div class="workspace-shell" [class.menu-open]="menuOpen()" [class.nav-collapsed]="collapsed()"
+  (keydown.escape)="menuOpen() && dismissMenu(menuTrigger)">
   <a class="skip-link" href="#workspace-content">Skip to content</a>
   @if (menuOpen()) {
-    <button type="button" class="nav-scrim" aria-label="Close navigation" (click)="menuOpen.set(false)"></button>
+    <div class="nav-scrim" aria-hidden="true" (click)="dismissMenu(menuTrigger)"></div>
   }
   <aside class="workspace-nav" id="workspace-navigation">
-    <a class="workspace-brand" [routerLink]="home()" (click)="menuOpen.set(false)">
-      <img src="/dides.png" alt="" width="42" height="42">
-      <span><strong>DIDES</strong><small>{{ roleTitle() }} workspace</small></span>
-    </a>
-    <button type="button" class="menu-toggle work-button secondary" (click)="menuOpen.set(false)">Close menu</button>
-    <nav aria-label="Dashboard">
-      <a [routerLink]="home()" routerLinkActive="current" ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{exact: true}" (click)="menuOpen.set(false)">
-        <mat-icon aria-hidden="true">space_dashboard</mat-icon><span>Overview</span>
+    <div class="workspace-nav-head">
+      <a class="workspace-brand" [routerLink]="home()" aria-label="DIDES overview" (click)="menuOpen.set(false)">
+        <img src="/dides.png" alt="" width="42" height="42">
+        <span class="nav-label"><strong>DIDES</strong><small>{{ roleTitle() }}</small></span>
       </a>
-      @for (group of groups(); track group.label) {
-        <details class="navigation-group" routerLinkActive="active-group" #active="routerLinkActive"
-          [open]="active.isActive">
-          <summary>
+      <button type="button" #menuClose class="menu-toggle nav-control" aria-label="Close navigation" (click)="dismissMenu(menuTrigger)">
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </div>
+    <nav aria-label="Dashboard">
+      <a [routerLink]="home()" routerLinkActive="current" ariaCurrentWhenActive="page" aria-label="Overview" title="Overview"
+        [routerLinkActiveOptions]="{exact: true}" (click)="menuOpen.set(false)">
+        <mat-icon aria-hidden="true">space_dashboard</mat-icon><span class="nav-label">Overview</span>
+      </a>
+      @for (group of groups(); track group.icon) {
+        <details #section class="navigation-group" routerLinkActive="active-group"
+          (isActiveChange)="$event && (section.open = true)">
+          <summary [attr.aria-label]="group.label" [attr.title]="group.label" (click)="openGroupFromRail($event, section)">
             <mat-icon aria-hidden="true">{{ group.icon }}</mat-icon>
-            <span>{{ group.label }}</span>
+            <span class="nav-label">{{ group.label }}</span>
             <mat-icon class="navigation-chevron" aria-hidden="true">expand_more</mat-icon>
           </summary>
           <div class="navigation-links">
             @for (item of group.links; track item.url) {
-              <a [routerLink]="item.url" routerLinkActive="current" ariaCurrentWhenActive="page"
-                (click)="menuOpen.set(false)">{{ item.label }}</a>
+              <a [routerLink]="item.url" routerLinkActive="current" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)">
+                <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon><span>{{ item.label }}</span>
+              </a>
             }
           </div>
         </details>
       }
     </nav>
-    <a class="back-site" routerLink="/"><mat-icon aria-hidden="true">public</mat-icon> College website</a>
+    <a class="back-site" routerLink="/" aria-label="College website" title="College website">
+      <mat-icon aria-hidden="true">public</mat-icon><span class="nav-label">College website</span>
+    </a>
   </aside>
-  <div class="workspace-body">
+  <div class="workspace-body" [attr.inert]="menuOpen() ? '' : null">
     <header class="workspace-bar">
-      <button type="button" class="menu-toggle work-button secondary" aria-controls="workspace-navigation"
-        [attr.aria-expanded]="menuOpen()" (click)="menuOpen.update(open => !open)"><mat-icon>menu</mat-icon> Menu</button>
+      <button type="button" #menuTrigger class="menu-toggle work-button secondary" aria-controls="workspace-navigation"
+        [attr.aria-expanded]="menuOpen()" (click)="showMenu(menuClose)">
+        <mat-icon aria-hidden="true">menu</mat-icon><span>Menu</span>
+      </button>
+      <button type="button" class="rail-toggle work-button secondary" aria-controls="workspace-navigation"
+        [attr.aria-expanded]="!collapsed()" [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        [title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'" (click)="collapsed.update(value => !value)">
+        <mat-icon aria-hidden="true">{{ collapsed() ? 'menu_open' : 'menu' }}</mat-icon>
+      </button>
       <div class="workspace-identity">
-        <span class="workspace-avatar" aria-hidden="true">{{ auth.displayName().slice(0, 1).toUpperCase() }}</span>
+        <span class="workspace-avatar" aria-hidden="true">{{ initials() }}</span>
         <span><strong>{{ auth.displayName() }}</strong><small>{{ roleTitle() }}</small></span>
       </div>
       <app-theme-toggle />
-      <button class="work-button secondary" type="button" (click)="auth.logout()"><mat-icon>logout</mat-icon> Sign out</button>
+      <button class="work-button secondary sign-out" type="button" aria-label="Sign out" (click)="auth.logout()">
+        <mat-icon aria-hidden="true">logout</mat-icon><span>Sign out</span>
+      </button>
     </header>
     <main class="workspace-main" id="workspace-content" tabindex="-1"><router-outlet /></main>
   </div>

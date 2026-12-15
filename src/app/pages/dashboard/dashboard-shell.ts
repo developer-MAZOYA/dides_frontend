@@ -1,5 +1,5 @@
 import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { takeUntil } from 'rxjs';
@@ -19,6 +19,7 @@ export class DashboardShellComponent {
   private readonly registration = inject(RegistrationService);
   readonly showStudentAdmissions = signal(false);
   readonly menuOpen = signal(false);
+  readonly collapsed = signal(false);
   readonly roleTitle = computed(() => dashboardRoleLabel(this.auth.role()));
   readonly home = computed(() => homePathFor(this.auth.role()));
   readonly groups = computed(() => {
@@ -28,40 +29,68 @@ export class DashboardShellComponent {
       {
         label: role === 'STUDENT' && !this.showStudentAdmissions() ? 'Registration' : 'Admissions & registration', icon: 'assignment',
         links: [
-          { url: '/dashboard/admissions', label: 'Applications', show: role !== 'STUDENT' && can('ADMISSION_READ') },
-          { url: '/portal/status', label: 'Application status', show: role === 'STUDENT' && this.showStudentAdmissions() },
-          { url: '/dashboard/student/registration', label: 'Annual registration', show: role === 'STUDENT' },
-          { url: '/dashboard/students', label: 'Student directory', show: can('STUDENT_READ') },
+          { url: '/dashboard/admissions', label: 'Applications', icon: 'inbox', show: role !== 'STUDENT' && can('ADMISSION_READ') },
+          { url: '/portal/status', label: 'Application status', icon: 'fact_check', show: role === 'STUDENT' && this.showStudentAdmissions() },
+          { url: '/dashboard/student/registration', label: 'Annual registration', icon: 'how_to_reg', show: role === 'STUDENT' },
+          { url: '/dashboard/students', label: 'Student directory', icon: 'groups', show: can('STUDENT_READ') },
         ],
       },
       {
         label: 'Academic services', icon: 'school',
         links: [
-          { url: '/dashboard/academic-office', label: 'Academic office', show: can('ACADEMIC_MANAGE') },
-          { url: '/dashboard/programmes', label: 'Programmes & subjects', show: role !== 'STUDENT' && role !== 'LECTURER' && can('COURSE_READ') },
-          { url: '/dashboard/admin/subjects', label: 'Curriculum & assessments', show: can('COURSE_CREATE') },
-          { url: '/dashboard/admin/grades', label: 'Grades & supplementary exams', show: can('ACADEMIC_MANAGE') },
-          { url: '/dashboard/academic-documents', label: 'Academic documents', show: can('ACADEMIC_MANAGE') },
-          { url: '/dashboard/lecturer', label: 'Assigned subjects & marks', show: can('SCORE_ASSIGNED') },
-          { url: '/dashboard/student/short-courses', label: 'Free short courses', show: role === 'STUDENT' },
-          { url: '/dashboard/short-course-enrolments', label: 'Short course enrolments', show: can('ACADEMIC_MANAGE') },
-          { url: '/dashboard/student/timetables', label: 'Timetables', show: role === 'STUDENT' },
-          { url: '/dashboard/student/academics', label: 'Academic record & GPA', show: role === 'STUDENT' },
+          { url: '/dashboard/academic-office', label: 'Academic office', icon: 'account_balance', show: can('ACADEMIC_MANAGE') },
+          { url: '/dashboard/programmes', label: 'Programmes & subjects', icon: 'menu_book', show: role !== 'STUDENT' && role !== 'LECTURER' && can('COURSE_READ') },
+          { url: '/dashboard/admin/subjects', label: 'Curriculum & assessments', icon: 'library_books', show: can('COURSE_CREATE') },
+          { url: '/dashboard/admin/grades', label: 'Grades & supplementary exams', icon: 'grading', show: can('ACADEMIC_MANAGE') },
+          { url: '/dashboard/academic-documents', label: 'Academic documents', icon: 'description', show: can('ACADEMIC_MANAGE') },
+          { url: '/dashboard/lecturer', label: 'Assigned subjects & marks', icon: 'assignment_ind', show: can('SCORE_ASSIGNED') },
+          { url: '/dashboard/student/short-courses', label: 'Free short courses', icon: 'auto_stories', show: role === 'STUDENT' },
+          { url: '/dashboard/short-course-enrolments', label: 'Short course enrolments', icon: 'playlist_add_check', show: can('ACADEMIC_MANAGE') },
+          { url: '/dashboard/student/timetables', label: 'Timetables', icon: 'event', show: role === 'STUDENT' },
+          { url: '/dashboard/student/academics', label: 'Academic record & GPA', icon: 'school', show: role === 'STUDENT' },
         ],
       },
       { label: 'Finance', icon: 'payments', links: [
-        { url: '/dashboard/admin/registration-finance', label: 'Fees, charges & statements', show: can('FINANCE_VIEW') },
+        { url: '/dashboard/admin/registration-finance', label: 'Fees, charges & statements', icon: 'receipt_long', show: can('FINANCE_VIEW') },
       ] },
       { label: 'Campus services', icon: 'hotel', links: [
-        { url: '/dashboard/accommodation', label: 'Accommodation', show: can('ACCOMMODATION_MANAGE') },
+        { url: '/dashboard/accommodation', label: 'Accommodation', icon: 'bed', show: can('ACCOMMODATION_MANAGE') },
       ] },
       { label: 'Administration', icon: 'manage_accounts', links: [
-        { url: '/dashboard/users', label: 'Users, roles & permissions', show: can('USER_READ') },
-        { url: '/dashboard/activity', label: 'Activity log', show: can('AUDIT_VIEW') },
+        { url: '/dashboard/users', label: 'Users, roles & permissions', icon: 'admin_panel_settings', show: can('USER_READ') },
+        { url: '/dashboard/activity', label: 'Activity log', icon: 'history', show: can('AUDIT_VIEW') },
       ] },
     ].map(group => ({ ...group, links: group.links.filter(link => link.show && link.url !== this.home()) }))
       .filter(group => group.links.length > 0);
   });
+
+  readonly initials = computed(() =>
+    this.auth.displayName().trim().split(/\s+/).slice(0, 2).map(word => word[0] ?? '').join('').toUpperCase(),
+  );
+
+  showMenu(closeButton: HTMLButtonElement): void {
+    this.menuOpen.set(true);
+    requestAnimationFrame(() => closeButton.focus());
+  }
+
+  dismissMenu(trigger: HTMLButtonElement): void {
+    this.menuOpen.set(false);
+    requestAnimationFrame(() => trigger.focus());
+  }
+
+  openGroupFromRail(event: MouseEvent, section: HTMLDetailsElement): void {
+    if (!this.collapsed() || this.menuOpen()) return;
+    event.preventDefault();
+    this.collapsed.set(false);
+    section.open = true;
+  }
+
+  @HostListener('window:resize')
+  closeDrawerOnDesktop(): void {
+    if (this.menuOpen() && window.matchMedia('(min-width: 851px)').matches) {
+      this.menuOpen.set(false);
+    }
+  }
 
   constructor() {
     if (this.auth.role() !== 'STUDENT') return;

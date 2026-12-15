@@ -1,7 +1,10 @@
 <header class="workspace-heading dashboard-banner">
-  <div>
-    <h1>{{ profile()?.name ? 'Welcome, ' + profile()?.name : 'Student dashboard' }}</h1>
-    <p>{{ profile()?.programme || 'Track your registration, classes and academic progress.' }}</p>
+  <div class="dashboard-intro">
+    <mat-icon class="dashboard-emblem" aria-hidden="true">school</mat-icon>
+    <div>
+      <h1>{{ profile()?.name ? 'Welcome, ' + profile()?.name : 'Student dashboard' }}</h1>
+      <p>{{ profile()?.programme || 'Track your registration, classes and academic progress.' }}</p>
+    </div>
   </div>
   <a class="work-button secondary" routerLink="/dashboard/student/registration">{{ registered() ? 'View registration' : 'Annual registration' }}</a>
 </header>
@@ -61,31 +64,31 @@
   <aside class="work-stack">
     @if (standing(); as profile) {
       @if (profile.enrolled) {
-        <section class="work-panel">
-          <h2>Enrollment</h2>
+        <details open class="work-panel">
+          <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">badge</mat-icon><h2>Enrollment</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
           <dl class="detail-grid single">
             <div><dt>Registration number</dt><dd>{{ profile.registrationNumber || '—' }}</dd></div>
             <div><dt>Programme</dt><dd>{{ profile.programme || '—' }}</dd></div>
             <div><dt>Year of study</dt><dd>{{ profile.year }}</dd></div>
             <div><dt>Semester</dt><dd>{{ profile.semester }}</dd></div>
           </dl>
-        </section>
+        </details>
       }
     }
-    <section class="work-panel">
-      <h2>Accommodation</h2>
+    <details open class="work-panel">
+      <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">hotel</mat-icon><h2>Accommodation</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
       @if (room()?.room) {
         <dl class="detail-grid"><div><dt>Room</dt><dd>{{ room()?.room }}</dd></div><div><dt>Bed</dt><dd>{{ room()?.bed }}</dd></div></dl>
       } @else { <p class="work-muted">{{ room() ? 'No room assigned for this academic year.' : 'Room information unavailable.' }}</p> }
-    </section>
-    <section class="work-panel">
-      <h2>Student resources</h2>
+    </details>
+    <details open class="work-panel">
+      <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">library_books</mat-icon><h2>Student resources</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
       <div class="work-link-stack">
         <a routerLink="/dashboard/student/academics">Results by year and semester <span>→</span></a>
         <a routerLink="/portal/announcements">College announcements <span>→</span></a>
         <a routerLink="/contact">Contact student support <span>→</span></a>
       </div>
-    </section>
+    </details>
   </aside>
 </div>
 

@@ -1,3 +1,4 @@
+import { MatIconModule } from '@angular/material/icon';
 import { StudentReportsService } from '../../services/student-reports.service';
 import { AuthService } from '../../services/auth.service';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -10,7 +11,7 @@ import { Registration, RegistrationCharge, RegistrationService } from '../../ser
 
 @Component({
   selector: 'app-annual-registration',
-  imports: [DecimalPipe, FormsModule, RouterLink],
+  imports: [MatIconModule, DecimalPipe, FormsModule, RouterLink],
   templateUrl: './annual-registration.html',
 })
 export class AnnualRegistrationComponent {

@@ -1,3 +1,4 @@
+import { MatIconModule } from '@angular/material/icon';
 import { API_URL } from '../../api-url';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -27,7 +28,7 @@ interface Assessment { id: EntityId; name: string; maxScore: number; dateGiven?:
 
 @Component({
   selector: 'app-department-workspace',
-  imports: [FormsModule, RouterLink],
+  imports: [MatIconModule, FormsModule, RouterLink],
   templateUrl: './department-workspace.html',
 })
 export class DepartmentWorkspace {
