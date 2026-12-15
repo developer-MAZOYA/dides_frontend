@@ -14,6 +14,77 @@
   </div>
 </header>
 
+@if (role() === 'ADMISSIONUSER') {
+  @if (!canReadApplications()) {
+    <p class="work-panel">This account needs application read permission to open the admissions queue.</p>
+  } @else {
+    @if (failures().length) {
+      <p class="work-alert" role="alert">Could not load applications. Use Refresh data to try again.</p>
+    }
+    <section class="work-metrics admissions-stages" aria-label="Filter by application status">
+      @for (stage of admissionStages; track stage.status) {
+        <button type="button" class="work-metric" [attr.aria-pressed]="queueStatus() === stage.status"
+          (click)="queueStatus.set(stage.status)">
+          <span><mat-icon aria-hidden="true">{{ stage.icon }}</mat-icon>{{ stage.label }}</span>
+          <strong>{{ applications() ? counts()[stage.status] : '—' }}</strong>
+        </button>
+      }
+    </section>
+    <div class="work-columns">
+      <section class="work-panel flush" aria-labelledby="admission-queue">
+        <header class="work-panel-head">
+          <h2 id="admission-queue">Application queue</h2>
+          <a routerLink="/dashboard/admissions" [queryParams]="{status: queueStatus() || null, q: queueQuery().trim() || null}">Open full list →</a>
+        </header>
+        <div class="work-toolbar">
+          <label>Find an applicant<input type="search" [ngModel]="queueQuery()" (ngModelChange)="queueQuery.set($event)"
+            placeholder="Name, reference, email or programme"></label>
+          <label>Status<select [ngModel]="queueStatus()" (ngModelChange)="queueStatus.set($event)">
+            <option value="">All statuses</option>
+            @for (stage of admissionStages; track stage.status) { <option [value]="stage.status">{{ stage.label }}</option> }
+          </select></label>
+        </div>
+        <div class="work-table-wrap"><table class="work-table">
+          <thead><tr><th scope="col">Applicant</th><th scope="col">First choice</th><th scope="col">Submitted</th><th scope="col">Status</th></tr></thead>
+          <tbody>@for (application of queue().slice(0, 8); track id(application)) {
+            <tr>
+              <th scope="row"><a [routerLink]="['/dashboard/admissions', id(application)]">{{ name(application) }}</a>
+                <small>{{ application.applicationNumber || '—' }}</small></th>
+              <td>{{ programmes(application)[0]?.course?.courseName || '—' }}</td>
+              <td>{{ (application.submittedAt | date:'d MMM y') || '—' }}</td>
+              <td><span class="work-status" [attr.data-status]="state(application)">{{ state(application) | titlecase }}</span></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4">{{ applications() ? 'No applications match these filters.' : failures().length ? 'The queue is unavailable.' : 'Loading applications…' }}</td></tr>
+          }</tbody>
+        </table></div>
+        @if (queue().length > 8) {
+          <footer class="work-pagination">
+            <span>Showing 8 of {{ queue().length }} matching applications</span>
+            <a routerLink="/dashboard/admissions" [queryParams]="{status: queueStatus() || null, q: queueQuery().trim() || null}">Browse applications</a>
+          </footer>
+        }
+      </section>
+      <aside class="work-stack">
+        <section class="work-panel">
+          <h2>Follow up</h2>
+          <div class="work-link-stack">
+            <a routerLink="/dashboard/admissions" [queryParams]="{status:'SUBMITTED'}">Review submitted applications <span aria-hidden="true">→</span></a>
+            <a routerLink="/dashboard/admissions" [queryParams]="{status:'APPROVED'}">Check unconfirmed offers <span aria-hidden="true">→</span></a>
+            <a routerLink="/portal/forms">Admission requirements <span aria-hidden="true">→</span></a>
+          </div>
+        </section>
+        <section class="work-panel">
+          <h2>First-choice programme demand</h2>
+          @for (item of demand(); track item[0]) {
+            <div class="work-chart-row"><span>{{ item[0] }}</span><strong>{{ item[1] }}</strong>
+              <meter min="0" [max]="demand()[0][1]" [value]="item[1]" [attr.aria-label]="item[0] + ' applications'"></meter></div>
+          } @empty { <p class="work-muted">No programme choices to show.</p> }
+        </section>
+      </aside>
+    </div>
+  }
+} @else {
 <div class="dashboard-shortcuts" aria-label="Primary tasks">
   @switch (role()) {
     @case ('ADMIN') {
@@ -25,11 +96,6 @@
       <a routerLink="/dashboard/admissions" [queryParams]="{ status: 'SUBMITTED' }"><mat-icon>fact_check</mat-icon><span>Review decisions<small>Applications awaiting review</small></span></a>
       <a routerLink="/dashboard/admin/registration-finance"><mat-icon>payments</mat-icon><span>Finance oversight<small>Review annual clearance status</small></span></a>
       <a routerLink="/dashboard/students"><mat-icon>badge</mat-icon><span>Student directory<small>Look up confirmed registrations</small></span></a>
-    }
-    @case ('ADMISSIONUSER') {
-      <a routerLink="/dashboard/admissions" [queryParams]="{ status: 'SUBMITTED' }"><mat-icon>assignment</mat-icon><span>Review queue<small>Read qualifications and attachments</small></span></a>
-      <a routerLink="/dashboard/admissions" [queryParams]="{ status: 'APPROVED' }"><mat-icon>pending_actions</mat-icon><span>Awaiting confirmation<small>Follow up approved offers</small></span></a>
-      <a routerLink="/portal/forms"><mat-icon>description</mat-icon><span>Admissions requirements<small>View applicant guidance</small></span></a>
     }
     @case ('STAFF') {
       <a routerLink="/dashboard/students"><mat-icon>badge</mat-icon><span>Find a student<small>Search registered students by name or number</small></span></a>
@@ -143,3 +209,5 @@
     }
   </aside>
 </div>
+
+}

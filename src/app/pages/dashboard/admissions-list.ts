@@ -1,3 +1,4 @@
+import { MatIconModule } from '@angular/material/icon';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -6,14 +7,16 @@ import { AdmissionSummary } from '../../models/admission.models';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { AdmissionService } from '../../services/admission.service';
-import { ADMISSION_STATUSES, admissionId, admissionStatus, applicantName, programmeChoices } from './admission-view';
+import { ADMISSION_STAGES, ADMISSION_STATUSES, admissionId, admissionStatus, applicantName, programmeChoices } from './admission-view';
 
 @Component({
   selector: 'app-admissions-list',
-  imports: [DatePipe, TitleCasePipe, FormsModule, RouterLink],
+  imports: [DatePipe, TitleCasePipe, FormsModule, RouterLink, MatIconModule],
   template: `
-    <header class="workspace-heading">
-      <div><h1>Admissions</h1><p>Find applications, review submitted details and track decisions.</p></div>
+    <header class="workspace-heading dashboard-banner">
+      <div class="dashboard-intro"><mat-icon class="dashboard-emblem" aria-hidden="true">inbox</mat-icon>
+        <div><h1>Admissions</h1><p>Find applications, review submitted details and track decisions.</p></div>
+      </div>
       <button class="work-button secondary" type="button" (click)="load()" [disabled]="loading()">Refresh</button>
     </header>
 
@@ -29,13 +32,13 @@ import { ADMISSION_STATUSES, admissionId, admissionStatus, applicantName, progra
     @if (loading()) {
       <p class="work-panel" role="status">Loading applications…</p>
     } @else if (!error()) {
-      <section class="work-filters" aria-label="Application status">
-        <button type="button" [class.selected]="status() === ''" [attr.aria-pressed]="status() === ''" (click)="setStatus('')">
-          All applications <span>{{ rows().length }}</span>
+      <section class="work-metrics admissions-stages" aria-label="Application status">
+        <button type="button" class="work-metric" [attr.aria-pressed]="status() === ''" (click)="setStatus('')">
+          <span><mat-icon aria-hidden="true">folder_open</mat-icon>All applications</span><strong>{{ rows().length }}</strong>
         </button>
-        @for (option of statuses; track option) {
-          <button type="button" [class.selected]="status() === option" [attr.aria-pressed]="status() === option" (click)="setStatus(option)">
-            {{ option | titlecase }} <span>{{ counts()[option] || 0 }}</span>
+        @for (stage of stages; track stage.status) {
+          <button type="button" class="work-metric" [attr.aria-pressed]="status() === stage.status" (click)="setStatus(stage.status)">
+            <span><mat-icon aria-hidden="true">{{ stage.icon }}</mat-icon>{{ stage.label }}</span><strong>{{ counts()[stage.status] || 0 }}</strong>
           </button>
         }
       </section>
@@ -99,6 +102,7 @@ export class AdmissionsListComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   readonly statuses = ADMISSION_STATUSES;
+  readonly stages = ADMISSION_STAGES;
   readonly id = admissionId;
   readonly name = applicantName;
   readonly state = admissionStatus;
@@ -109,7 +113,7 @@ export class AdmissionsListComponent implements OnInit {
   readonly resendingId = signal<string | null>(null);
   readonly resendNotice = signal('');
   readonly resendError = signal('');
-  readonly query = signal('');
+  readonly query = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
   readonly status = signal(this.route.snapshot.queryParamMap.get('status') ?? '');
   readonly sort = signal('newest');
   readonly page = signal(1);

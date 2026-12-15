@@ -199,3 +199,14 @@ details[open] > .dashboard-panel-title .panel-chevron { transform: rotate(180deg
   .dashboard-emblem.mat-icon { padding: .5rem; }
   .workspace-shell .work-button { white-space: normal; }
 }
+
+.admissions-stages button {
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.admissions-stages button[aria-pressed="true"],
+.admissions-stages button:hover {
+  background: var(--brand-cyan-soft);
+  border-color: var(--brand-blue-text);
+}

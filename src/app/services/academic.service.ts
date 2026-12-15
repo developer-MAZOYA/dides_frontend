@@ -1,3 +1,4 @@
+import { StudentAssessment } from '../models/academic.models';
 import { API_URL } from '../api-url';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -149,6 +150,9 @@ export class AcademicService {
   // --- STUDENT: READS ---
   getMySubjects(): Observable<AcademicSubject[]> {
     return this.http.get<AcademicSubject[]>(`${this.api}/academic/my-subjects`, { headers: this.headers() });
+  }
+  getMyAssessments(): Observable<StudentAssessment[]> {
+    return this.http.get<StudentAssessment[]>(`${this.api}/academic/my-assessments`, { headers: this.headers() });
   }
   getMyResults(): Observable<any[]> {
     return this.http.get<any[]>(`${this.api}/academic/results`, { headers: this.headers() });

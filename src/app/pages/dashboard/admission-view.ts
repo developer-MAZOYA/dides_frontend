@@ -2,6 +2,14 @@ import { AdmissionSummary, NectaSubjectResult } from '../../models/admission.mod
 
 export const ADMISSION_STATUSES = ['SUBMITTED', 'APPROVED', 'CONFIRMED', 'REJECTED', 'DRAFT'] as const;
 
+export const ADMISSION_STAGES = [
+  { status: 'SUBMITTED', label: 'Awaiting review', icon: 'inbox' },
+  { status: 'APPROVED', label: 'Awaiting confirmation', icon: 'pending_actions' },
+  { status: 'CONFIRMED', label: 'Confirmed', icon: 'verified' },
+  { status: 'REJECTED', label: 'Rejected', icon: 'remove_circle_outline' },
+  { status: 'DRAFT', label: 'Drafts', icon: 'edit_note' },
+] as const;
+
 export function admissionStatus(admission: AdmissionSummary): string {
   return admission.status?.toUpperCase() || (admission.submittedAt ? 'SUBMITTED' : 'DRAFT');
 }

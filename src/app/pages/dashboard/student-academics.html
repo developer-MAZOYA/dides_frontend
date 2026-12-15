@@ -1,0 +1,145 @@
+<a class="work-back" routerLink="/dashboard/student">← Student dashboard</a>
+<header class="workspace-heading dashboard-banner">
+  <div class="dashboard-intro"><mat-icon class="dashboard-emblem" aria-hidden="true">school</mat-icon>
+    <div><h1>My academics</h1><p>{{ standing()?.programme || 'Subjects, coursework marks and academic results' }}</p></div>
+  </div>
+</header>
+
+<nav class="academic-tabs" aria-label="Student academics">
+  @for (tab of tabs; track tab.key) {
+    <a class="work-button secondary" routerLink="/dashboard/student/academics" [queryParams]="tab.key === 'results' ? null : {view: tab.key}"
+      [attr.aria-current]="view() === tab.key ? 'page' : null">
+      <mat-icon aria-hidden="true">{{ tab.icon }}</mat-icon>{{ tab.title }}
+    </a>
+  }
+</nav>
+
+@if (view() === 'results') {
+  @if (error()) { <p class="work-alert" role="alert">{{ error() }}</p> }
+  @if (standing()?.progressionStatus === 'DISCO') {
+    <p class="work-alert" role="status">Academic standing: Discontinuation (DISCO). Contact the Academic Office about your status.</p>
+  }
+  @if (standing()?.enrolled && results().length) {
+    <section class="work-metrics" aria-label="Grade point averages">
+      <div class="work-metric"><span>Cumulative GPA</span><strong>{{ standing()?.cumulativeGpa | number:'1.2-2' }}</strong></div>
+      <div class="work-metric"><span>Current semester GPA</span><strong>{{ standing()?.semesterGpa | number:'1.2-2' }}</strong></div>
+    </section>
+  }
+    <details class="work-panel dashboard-panel">
+      <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">calculate</mat-icon><h2>GPA calculator</h2><mat-icon aria-hidden="true" class="panel-chevron">expand_more</mat-icon></summary>
+      <p class="work-muted">Use your published grades to calculate cumulative, yearly or semester GPA.</p>
+      <form class="work-stack" (ngSubmit)="calculateGpa()">
+        <div class="work-fields">
+          <label>Scope<select name="gpaYear" [ngModel]="gpaYear()" (ngModelChange)="gpaYear.set($event); gpaSemester.set(''); gpa.set(null)" [disabled]="calculating()">
+            <option value="">Cumulative GPA</option>
+            @for (option of years(); track option) { <option [value]="option">{{ option }}/{{ option + 1 }}</option> }
+          </select></label>
+          @if (gpaYear()) {
+            <label>Semester<select name="gpaSemester" [ngModel]="gpaSemester()" (ngModelChange)="gpaSemester.set($event); gpa.set(null)" [disabled]="calculating()">
+              <option value="">Full academic year</option><option value="1">Semester 1</option><option value="2">Semester 2</option>
+            </select></label>
+          }
+        </div>
+        <div><button class="work-button" type="submit" [disabled]="loading() || calculating()">{{ calculating() ? 'Calculating…' : 'Calculate GPA' }}</button></div>
+        @if (gpa(); as summary) {
+          <div aria-live="polite">
+            @if (summary.gpa !== null) {
+              <dl class="detail-grid">
+                <div><dt>GPA</dt><dd><strong>{{ summary.gpa | number:'1.2-2' }}</strong></dd></div>
+                <div><dt>Subject credits</dt><dd>{{ summary.credits }} across {{ summary.subjects }} subjects</dd></div>
+                <div><dt>Weighted grade points</dt><dd>{{ summary.qualityPoints | number:'1.0-2' }}</dd></div>
+              </dl>
+              <p class="work-muted">GPA is total weighted grade points divided by total subject credits. Each subject contributes its grade points multiplied by its credits.</p>
+            } @else { <p>No published grades with credits in this period.</p> }
+          </div>
+        }
+      </form>
+    </details>
+}
+<section class="work-panel work-toolbar academic-filters" aria-label="Filter academic records">
+  <label>Find a subject<input type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Name or code"></label>
+  <label>Academic year<select [ngModel]="year()" (ngModelChange)="year.set($event)">
+    <option value="">All academic years</option>
+    @for (option of availableYears(); track option) { <option [value]="option">{{ option }}/{{ option + 1 }}</option> }
+  </select></label>
+  <label>Semester<select [ngModel]="semester()" (ngModelChange)="semester.set($event)">
+    <option value="">All semesters</option><option value="1">Semester 1</option><option value="2">Semester 2</option>
+  </select></label>
+</section>
+
+<div class="work-stack academic-periods">
+  @if (view() === 'subjects') {
+    @if (subjectError()) { <p class="work-alert" role="alert">{{ subjectError() }}</p> }
+    @for (group of subjectGroups(); track group.year) {
+      <details class="work-panel period" [open]="$first">
+        <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">calendar_month</mat-icon><h2>{{ group.year ? group.year + '/' + (group.year + 1) : 'Academic year not recorded' }}</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
+        @for (term of group.terms; track term.semester) {
+          <details class="term" [open]="$first">
+            <summary class="dashboard-panel-title"><h3>Semester {{ term.semester }} @if (term.yearOfStudy) { · Year {{ term.yearOfStudy }} }</h3><span class="term-count">{{ term.credits }} credits</span><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
+            <div class="work-table-wrap"><table class="work-table">
+              <thead><tr><th scope="col">Code</th><th scope="col">Subject</th><th scope="col">Credits</th><th scope="col">Status</th></tr></thead>
+              <tbody>@for (row of term.rows; track row.key) {
+                <tr><td>{{ row.subjectCode || '—' }}</td><th scope="row">{{ row.subjectName }}</th><td>{{ row.credits }}</td><td>{{ row.status }}</td></tr>
+              }</tbody>
+            </table></div>
+          </details>
+        }
+      </details>
+    } @empty { <p class="work-panel" role="status">{{ catalogueLoading() || loading() ? 'Loading subjects…' : 'No subjects match these filters.' }}</p> }
+  } @else if (view() === 'assessments') {
+    @if (assessmentError()) { <p class="work-alert" role="alert">{{ assessmentError() }}</p> }
+    @for (group of assessmentGroups(); track group.year) {
+      <details class="work-panel period" [open]="$first">
+        <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">calendar_month</mat-icon><h2>{{ group.year ? group.year + '/' + (group.year + 1) : 'Academic year not recorded' }}</h2><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
+        @for (term of group.terms; track term.semester) {
+          <details class="term" [open]="$first">
+            <summary class="dashboard-panel-title"><h3>Semester {{ term.semester }} @if (term.yearOfStudy) { · Year {{ term.yearOfStudy }} }</h3><span class="term-count">{{ term.rows.length }} subjects</span><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
+            @for (row of term.rows; track row.subjectId) {
+              <details class="assessment-preview">
+                <summary class="dashboard-panel-title">
+                  <mat-icon aria-hidden="true">assignment</mat-icon><strong>{{ row.subjectName }} <small>{{ row.subjectCode }}</small></strong>
+                  <span class="term-count">{{ row.marks.length }} recorded</span><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon>
+                </summary>
+                <div class="work-table-wrap"><table class="work-table">
+                  <thead><tr><th scope="col">Assessment</th><th scope="col">Date</th><th scope="col">Mark</th><th scope="col">Weight</th></tr></thead>
+                  <tbody>@for (mark of row.marks; track mark.id) {
+                    <tr><th scope="row">{{ mark.name }}<small>{{ mark.type | titlecase }}</small></th>
+                      <td>{{ (mark.date | date:'d MMM y') || '—' }}</td><td>{{ mark.score | number:'1.0-2' }} / {{ mark.maxScore }}</td><td>{{ mark.weight * 100 | number:'1.0-2' }}%</td></tr>
+                  }</tbody>
+                </table></div>
+              </details>
+            }
+          </details>
+        }
+      </details>
+    } @empty { <p class="work-panel" role="status">{{ assessmentsLoading() ? 'Loading coursework marks…' : 'No coursework marks match these filters.' }}</p> }
+  } @else {
+    @for (group of resultGroups(); track group.year) {
+      <details class="work-panel period" [open]="$first">
+        <summary class="dashboard-panel-title"><mat-icon aria-hidden="true">calendar_month</mat-icon><h2>{{ group.year ? group.year + '/' + (group.year + 1) : 'Academic year not recorded' }}</h2><span class="term-count">{{ group.credits }} credits shown</span><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
+        @if (group.year && yearGrades().get(group.year); as summary) {
+          <dl class="detail-grid year-summary">
+            <div><dt>Annual GPA</dt><dd>{{ summary.points / summary.credits | number:'1.2-2' }}</dd></div>
+            <div><dt>Graded credits</dt><dd>{{ summary.credits }}</dd></div>
+            <div><dt>Weighted grade points</dt><dd>{{ summary.points | number:'1.0-2' }}</dd></div>
+          </dl>
+        }
+        @for (term of group.terms; track term.semester) {
+          <details class="term" [open]="$first">
+            <summary class="dashboard-panel-title"><h3>Semester {{ term.semester }} @if (term.yearOfStudy) { · Year {{ term.yearOfStudy }} }</h3><span class="term-count">{{ term.credits }} credits</span><mat-icon class="panel-chevron" aria-hidden="true">expand_more</mat-icon></summary>
+            <div class="work-table-wrap"><table class="work-table">
+              <thead><tr><th scope="col">Subject</th><th scope="col">Credits</th><th scope="col">Score</th><th scope="col">Grade</th><th scope="col">Grade points</th><th scope="col">Outcome</th></tr></thead>
+              <tbody>@for (row of term.rows; track row.id) {
+                <tr><th scope="row">{{ row.subjectName }}<small>{{ row.subjectCode }}</small></th><td>{{ row.credits }}</td>
+                  <td>{{ row.finalScore | number:'1.0-2' }}%</td><td>{{ row.grade || '—' }}</td><td>{{ row.gradePoint | number:'1.1-2' }}</td>
+                  <td><span class="work-status" [attr.data-status]="gradeTone(row.progressionStatus)">{{ outcome(row.progressionStatus) | titlecase }}</span>
+                    @if (row.supplementaryPercent != null) { <small>Supplementary {{ row.supplementaryPercent | number:'1.0-2' }}%</small> }
+                  </td></tr>
+              }</tbody>
+            </table></div>
+          </details>
+        }
+      </details>
+    } @empty { <p class="work-panel" role="status">{{ loading() ? 'Loading academic results…' : 'No results match these filters.' }}</p> }
+  }
+</div>

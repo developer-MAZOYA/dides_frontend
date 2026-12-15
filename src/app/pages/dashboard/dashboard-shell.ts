@@ -47,7 +47,9 @@ export class DashboardShellComponent {
           { url: '/dashboard/student/short-courses', label: 'Free short courses', icon: 'auto_stories', show: role === 'STUDENT' },
           { url: '/dashboard/short-course-enrolments', label: 'Short course enrolments', icon: 'playlist_add_check', show: can('ACADEMIC_MANAGE') },
           { url: '/dashboard/student/timetables', label: 'Timetables', icon: 'event', show: role === 'STUDENT' },
-          { url: '/dashboard/student/academics', label: 'Academic record & GPA', icon: 'school', show: role === 'STUDENT' },
+          { url: '/dashboard/student/academics', label: 'My subjects', icon: 'menu_book', show: role === 'STUDENT', query: { view: 'subjects' } },
+          { url: '/dashboard/student/academics', label: 'My assessments', icon: 'assignment', show: role === 'STUDENT', query: { view: 'assessments' } },
+          { url: '/dashboard/student/academics', label: 'My results & GPA', icon: 'grading', show: role === 'STUDENT' },
         ],
       },
       { label: 'Finance', icon: 'payments', links: [
