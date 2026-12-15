@@ -90,7 +90,10 @@
   <div class="student-layout">
     <div class="work-stack">
       <section class="work-panel flush">
-        <div class="work-panel-head"><h2>Registered subjects</h2></div>
+        <div class="work-panel-head">
+          <h2>Current semester subjects</h2>
+          <a routerLink="/dashboard/student/academics" [queryParams]="{view: 'subjects'}">View both semesters →</a>
+        </div>
         <div class="work-table-wrap"><table class="work-table">
           <thead><tr><th scope="col">Code</th><th scope="col">Subject</th><th scope="col">Credits</th></tr></thead>
           <tbody>

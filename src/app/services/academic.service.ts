@@ -148,8 +148,11 @@ export class AcademicService {
   }
 
   // --- STUDENT: READS ---
-  getMySubjects(): Observable<AcademicSubject[]> {
-    return this.http.get<AcademicSubject[]>(`${this.api}/academic/my-subjects`, { headers: this.headers() });
+  getMySubjects(fullYear = false): Observable<AcademicSubject[]> {
+    return this.http.get<AcademicSubject[]>(`${this.api}/academic/my-subjects`, {
+      headers: this.headers(),
+      params: fullYear ? { fullYear: true } : {},
+    });
   }
   getMyAssessments(): Observable<StudentAssessment[]> {
     return this.http.get<StudentAssessment[]>(`${this.api}/academic/my-assessments`, { headers: this.headers() });

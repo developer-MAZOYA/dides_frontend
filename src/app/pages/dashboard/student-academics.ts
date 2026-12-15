@@ -96,7 +96,7 @@ export class StudentAcademicsComponent {
       const key = [academicYear, item.semester, item.id].join(':');
       if (!rows.has(key)) {
         rows.set(key, { key, subjectName: item.name, subjectCode: item.code, credits: item.credits,
-          yearOfStudy: item.yearOfStudy, semester: item.semester, academicYear, status: 'Current subject' });
+          yearOfStudy: item.yearOfStudy, semester: item.semester, academicYear, status: item.semester === this.standing()?.semester ? 'Current subject' : 'Programme subject' });
       }
     }
     return groupTerms([...rows.values()].filter(this.matchesRow));
@@ -124,9 +124,9 @@ export class StudentAcademicsComponent {
       error: () => { this.error.set('The academic record could not be loaded.'); this.loading.set(false); },
     });
     this.api.getMyGpa().pipe(takeUntilDestroyed()).subscribe({ next: standing => this.standing.set(standing) });
-    this.api.getMySubjects().pipe(takeUntilDestroyed()).subscribe({
+    this.api.getMySubjects(true).pipe(takeUntilDestroyed()).subscribe({
       next: rows => { this.subjects.set(rows); this.catalogueLoading.set(false); },
-      error: () => { this.subjectError.set('Current subjects could not be loaded.'); this.catalogueLoading.set(false); },
+      error: () => { this.subjectError.set('Programme subjects could not be loaded.'); this.catalogueLoading.set(false); },
     });
     this.api.getMyAssessments().pipe(takeUntilDestroyed()).subscribe({
       next: rows => { this.assessments.set(rows); this.assessmentsLoading.set(false); },
