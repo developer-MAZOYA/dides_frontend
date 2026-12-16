@@ -44,7 +44,12 @@ import { Registration, RegistrationService } from '../../services/registration.s
             </div>
           </section>
           <dl class="detail-grid">
-            <div><dt>Base fees</dt><dd>TZS {{ finance.baseDue | number:'1.2-2' }}</dd></div>
+            @if (finance.registrationFee != null) {
+              <div><dt>Registration fee</dt><dd>TZS {{ finance.registrationFee | number:'1.2-2' }}</dd></div>
+              <div><dt>Tuition fee</dt><dd>TZS {{ finance.tuitionFee | number:'1.2-2' }}</dd></div>
+            } @else {
+              <div><dt>Combined fees</dt><dd>TZS {{ finance.baseDue | number:'1.2-2' }}</dd></div>
+            }
             <div><dt>Payment status</dt><dd>{{ paymentStatus() }}</dd></div>
             <div><dt>Finance reference</dt><dd>{{ finance.reference || '—' }}</dd></div>
           </dl>

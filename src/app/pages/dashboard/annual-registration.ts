@@ -2,7 +2,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { StudentReportsService } from '../../services/student-reports.service';
 import { AuthService } from '../../services/auth.service';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, SlicePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -11,8 +11,9 @@ import { Registration, RegistrationCharge, RegistrationService } from '../../ser
 
 @Component({
   selector: 'app-annual-registration',
-  imports: [MatIconModule, DecimalPipe, FormsModule, RouterLink],
+  imports: [MatIconModule, DecimalPipe, SlicePipe, FormsModule, RouterLink],
   templateUrl: './annual-registration.html',
+  styleUrl: './annual-registration.scss',
 })
 export class AnnualRegistrationComponent {
   private readonly api = inject(RegistrationService);
@@ -72,7 +73,29 @@ export class AnnualRegistrationComponent {
     REGISTERED: 'Registered',
   };
   statementYear: number | null = null;
-  due: number | null = null;
+  registrationFee: number | null = null;
+  tuitionFee: number | null = null;
+  readonly step = signal(0);
+  readonly previousStep = (step: number) => step - 1;
+  readonly nextStep = (step: number) => step + 1;
+  readonly steps = ['Student account', 'Payment', 'Passport photo', 'Certificate verification', 'Complete registration'];
+  readonly progress = computed(() => {
+    const row = this.record();
+    const registered = row?.state === 'REGISTERED';
+    return [!!row, row?.state === 'READY' || registered, !!row?.photoUploaded, !!row?.certificatesVerified, registered];
+  });
+  readonly completedSteps = computed(() => this.progress().filter(Boolean).length);
+
+  private acceptRegistration(row: Registration): void {
+    this.record.set(row);
+    const next = this.progress().indexOf(false);
+    this.step.set(next === -1 ? this.steps.length - 1 : next);
+  }
+
+  hasFeeAmounts(row: Registration): boolean {
+    return (this.registrationFee !== null && this.tuitionFee !== null)
+      || (this.registrationFee === null && this.tuitionFee === null && !!row.finance && row.finance.registrationFee == null);
+  }
   paid: number | null = null;
   reference = '';
   chargeKind: RegistrationCharge['kind'] = 'FINE';
@@ -96,7 +119,7 @@ export class AnnualRegistrationComponent {
       });
     } else {
       this.api.mine().pipe(finalize(() => this.busy.set(false))).subscribe({
-        next: row => { this.record.set(row); if (row.photoUploaded) this.loadPhoto(); },
+        next: row => { this.acceptRegistration(row); if (row.photoUploaded) this.loadPhoto(); },
         error: err => this.error.set(err.status === 404
           ? 'No student profile is linked to this account. Confirm your admission or contact the college.'
           : 'Your registration status could not be loaded.'),
@@ -110,7 +133,8 @@ export class AnnualRegistrationComponent {
     this.record.set(row);
     this.statementYear = Number(row.startsOn.slice(0, 4));
     this.voiding.set(null);
-    this.due = row.finance?.baseDue ?? null;
+    this.registrationFee = row.finance?.registrationFee ?? null;
+    this.tuitionFee = row.finance?.tuitionFee ?? null;
     this.chargeDescription = '';
     this.chargeAmount = null;
     this.paid = row.finance?.amountPaid ?? null;
@@ -118,11 +142,14 @@ export class AnnualRegistrationComponent {
   }
 
   saveFinance(row: Registration): void {
-    if (!this.canClear || this.busy() || this.due === null || this.paid === null || !this.reference.trim()) return;
+    if (!this.canClear || this.busy() || !this.hasFeeAmounts(row) || this.paid === null || !this.reference.trim()) return;
     this.error.set('');
     this.notice.set('');
     this.busy.set(true);
-    this.api.recordFinance(row.id, { amountDue: this.due, amountPaid: this.paid, reference: this.reference })
+    const fees = this.registrationFee !== null && this.tuitionFee !== null
+      ? { registrationFee: this.registrationFee, tuitionFee: this.tuitionFee }
+      : { amountDue: row.finance?.baseDue };
+    this.api.recordFinance(row.id, { ...fees, amountPaid: this.paid, reference: this.reference })
       .pipe(finalize(() => this.busy.set(false))).subscribe({
         next: updated => {
           this.record.set(updated);

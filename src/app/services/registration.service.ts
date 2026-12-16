@@ -4,7 +4,9 @@ import { HttpClient } from '@angular/common/http';
 import { Subject, tap } from 'rxjs';
 
 export interface FinanceInput {
-  amountDue: number;
+  amountDue?: number;
+  registrationFee?: number | null;
+  tuitionFee?: number | null;
   amountPaid: number;
   reference: string;
 }
@@ -29,7 +31,7 @@ export interface Registration {
   startsOn: string;
   expiresOn: string;
   state: 'AWAITING_FINANCE' | 'BALANCE_DUE' | 'READY' | 'REGISTERED';
-  finance: (FinanceInput & { baseDue: number; completedAt?: string }) | null;
+  finance: (FinanceInput & { amountDue: number; baseDue: number; completedAt?: string }) | null;
   charges: RegistrationCharge[];
   photoUploaded: boolean;
   certificatesVerified: boolean;

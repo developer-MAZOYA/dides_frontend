@@ -1,0 +1,16 @@
+.registration-journey {
+  display: grid;
+  grid-template-columns: minmax(210px, .75fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.registration-journey progress { width: 100%; accent-color: var(--work-accent); }
+.registration-journey ol { display: grid; gap: .4rem; padding: 0; list-style: none; }
+.registration-journey li button { width: 100%; justify-content: flex-start; text-align: start; white-space: normal; }
+.registration-journey button[aria-current="step"] { border-color: var(--brand-blue-text); background: var(--brand-cyan-soft); }
+.registration-journey input[type="file"] { max-width: 100%; }
+
+@media (max-width: 750px) {
+  .registration-journey { grid-template-columns: minmax(0, 1fr); }
+}

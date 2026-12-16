@@ -64,114 +64,179 @@
 }
 
 @if (record(); as row) {
-  <section class="work-panel registration-details">
-    <h2>{{ financeMode ? row.name : row.programme }}</h2>
-    <dl class="detail-grid">
-      <div><dt>Academic year</dt><dd>{{ row.startsOn }} to {{ row.expiresOn }} (exclusive)</dd></div>
-      <div><dt>Status</dt><dd>{{ labels[row.state] }}</dd></div>
-      <div><dt>Permanent registration number</dt><dd>{{ row.registrationNumber || 'Assigned after first registration' }}</dd></div>
-      @if (row.finance; as finance) {
-        <div><dt>Total fees and charges</dt><dd>TZS {{ finance.amountDue | number:'1.0-2' }}</dd></div>
-        <div><dt>Verified paid</dt><dd>TZS {{ finance.amountPaid | number:'1.0-2' }}</dd></div>
-        <div><dt>Balance</dt><dd>TZS {{ (finance.amountDue > finance.amountPaid ? finance.amountDue - finance.amountPaid : 0) | number:'1.0-2' }}</dd></div>
-        <div><dt>Finance reference</dt><dd>{{ finance.reference }}</dd></div>
-      }
-    </dl>
-    @if (financeMode && canClear) {
-      <form class="work-stack" (ngSubmit)="saveFinance(row)">
-        <h3>Finance review</h3>
-        <div class="work-fields">
-          <label>Base fees (TZS)<input required name="due" type="number" min="0" step="0.01" [(ngModel)]="due" [readonly]="row.state === 'REGISTERED'"></label>
-          <label>Verified payments (TZS)<input required name="paid" type="number" min="0" step="0.01" [(ngModel)]="paid"></label>
-          <label>Receipt or waiver reference<input required name="reference" maxlength="120" [(ngModel)]="reference"></label>
-        </div>
-        <div><button class="work-button" type="submit" [disabled]="busy() || due === null || paid === null || !reference.trim()">Save finance review</button></div>
-      </form>
-    }
-    @if (financeMode && canClear) {
-      <form class="work-stack" #statementForm="ngForm" (ngSubmit)="downloadStatement(row)">
-        <h3>Financial statement</h3>
-        <div class="work-fields">
-          <label>Academic year start<input name="statementYear" type="number" required step="1" min="1900"
-            [max]="row.startsOn.slice(0, 4)" [(ngModel)]="statementYear"></label>
-        </div>
-        <div><button class="work-button secondary" type="submit" [disabled]="busy() || statementForm.invalid">Download statement PDF</button></div>
-      </form>
-    }
-    <h3>Additional charges</h3>
-    <div class="work-rows">
-      @for (charge of row.charges ?? []; track charge.id) {
-        <div>
-          <span>{{ charge.description }}<small>{{ charge.kind === 'FINE' ? 'Fine' : 'Extended academic fee' }}</small>
-            @if (charge.voidedAt) { <small>Voided · {{ charge.voidReason }}</small> }
-          </span>
-          <div class="work-actions">
-            <strong>TZS {{ charge.amount | number:'1.0-2' }}</strong>
-            @if (financeMode && canClear && !charge.voidedAt) {
-              <button class="work-button secondary" type="button" [disabled]="busy()" (click)="startVoid(charge)">Void charge</button>
-            }
+  @if (financeMode) {
+    <section class="work-panel registration-details">
+      <h2>{{ row.name }}</h2>
+      <dl class="detail-grid">
+        <div><dt>Academic year</dt><dd>{{ row.startsOn }} to {{ row.expiresOn }} (exclusive)</dd></div>
+        <div><dt>Status</dt><dd>{{ labels[row.state] }}</dd></div>
+        <div><dt>Permanent registration number</dt><dd>{{ row.registrationNumber || 'Assigned after first registration' }}</dd></div>
+        @if (row.finance; as finance) {
+          @if (finance.registrationFee != null) {
+            <div><dt>Registration fee</dt><dd>TZS {{ finance.registrationFee | number:'1.2-2' }}</dd></div>
+            <div><dt>Tuition fee</dt><dd>TZS {{ finance.tuitionFee | number:'1.2-2' }}</dd></div>
+          }
+          <div><dt>Total fees and charges</dt><dd>TZS {{ finance.amountDue | number:'1.0-2' }}</dd></div>
+          <div><dt>Verified paid</dt><dd>TZS {{ finance.amountPaid | number:'1.0-2' }}</dd></div>
+          <div><dt>Balance</dt><dd>TZS {{ (finance.amountDue > finance.amountPaid ? finance.amountDue - finance.amountPaid : 0) | number:'1.0-2' }}</dd></div>
+          <div><dt>Finance reference</dt><dd>{{ finance.reference }}</dd></div>
+        }
+      </dl>
+      @if (canClear) {
+        <form class="work-stack" (ngSubmit)="saveFinance(row)">
+          <h3>Finance review</h3>
+          <div class="work-fields">
+            <label>Registration fee (TZS)<input name="registrationFee" type="number" min="0" step="0.01" [(ngModel)]="registrationFee" [readonly]="row.state === 'REGISTERED' && row.finance?.registrationFee != null"></label>
+            <label>Tuition fee (TZS)<input name="tuitionFee" type="number" min="0" step="0.01" [(ngModel)]="tuitionFee" [readonly]="row.state === 'REGISTERED' && row.finance?.registrationFee != null"></label>
+            <label>Verified payments (TZS)<input required name="paid" type="number" min="0" step="0.01" [(ngModel)]="paid"></label>
+            <label>Receipt or waiver reference<input required name="reference" maxlength="120" [(ngModel)]="reference"></label>
           </div>
-        </div>
-        @if (financeMode && canClear && !charge.voidedAt && voiding() === charge.id) {
-          <form class="work-stack" (ngSubmit)="voidCharge(row, charge)">
-            <label class="work-field">Reason for voiding<input name="voidReason" required maxlength="180" [(ngModel)]="voidReason"></label>
+          @if (row.finance && row.finance.registrationFee == null) {
+            <p class="work-muted">Existing combined fees are TZS {{ row.finance.baseDue | number:'1.2-2' }}. Enter both fees to record a breakdown, or leave both blank to update the payment only.</p>
+          }
+          <div><button class="work-button" type="submit" [disabled]="busy() || !hasFeeAmounts(row) || paid === null || !reference.trim()">Save finance review</button></div>
+        </form>
+      }
+      @if (canClear) {
+        <form class="work-stack" #statementForm="ngForm" (ngSubmit)="downloadStatement(row)">
+          <h3>Financial statement</h3>
+          <div class="work-fields">
+            <label>Academic year start<input name="statementYear" type="number" required step="1" min="1900"
+              [max]="row.startsOn.slice(0, 4)" [(ngModel)]="statementYear"></label>
+          </div>
+          <div><button class="work-button secondary" type="submit" [disabled]="busy() || statementForm.invalid">Download statement PDF</button></div>
+        </form>
+      }
+      <h3>Additional charges</h3>
+      <div class="work-rows">
+        @for (charge of row.charges ?? []; track charge.id) {
+          <div>
+            <span>{{ charge.description }}<small>{{ charge.kind === 'FINE' ? 'Fine' : 'Extended academic fee' }}</small>
+              @if (charge.voidedAt) { <small>Voided · {{ charge.voidReason }}</small> }
+            </span>
             <div class="work-actions">
-              <button class="work-button danger" type="submit" [disabled]="busy() || !voidReason.trim()">Confirm void</button>
-              <button class="work-button secondary" type="button" (click)="voiding.set(null)" [disabled]="busy()">Cancel</button>
+              <strong>TZS {{ charge.amount | number:'1.0-2' }}</strong>
+              @if (canClear && !charge.voidedAt) {
+                <button class="work-button secondary" type="button" [disabled]="busy()" (click)="startVoid(charge)">Void charge</button>
+              }
             </div>
-          </form>
-        }
-      } @empty { <p class="work-muted">No additional charges recorded.</p> }
-    </div>
-    @if (financeMode && canClear) {
-      <form class="work-stack" (ngSubmit)="addCharge(row)">
-        <div class="work-fields">
-          <label>Charge type<select name="chargeKind" [(ngModel)]="chargeKind"><option value="FINE">Fine</option><option value="EXTENDED_FEES">Extended academic fee</option></select></label>
-          <label>Description<input required name="chargeDescription" maxlength="180" [(ngModel)]="chargeDescription"></label>
-          <label>Amount (TZS)<input required name="chargeAmount" type="number" min="0.01" step="0.01" [(ngModel)]="chargeAmount"></label>
-        </div>
-        <div><button class="work-button" [disabled]="busy() || !chargeDescription.trim() || !chargeAmount">Add charge</button></div>
-      </form>
-    }
-    @if (!financeMode) {
-      <ol class="work-panel work-stack">
-        <li>Activate your student account <strong>· Complete</strong></li>
-        <li>Clear annual fees <strong>· {{ row.state === 'READY' || row.state === 'REGISTERED' ? 'Complete' : 'Pending' }}</strong></li>
-        <li>Upload a passport photo <strong>· {{ row.photoUploaded ? 'Complete' : 'Pending' }}</strong></li>
-        <li>Present original certificates to the Academic Office <strong>· {{ row.certificatesVerified ? 'Complete' : 'Pending verification' }}</strong></li>
-      </ol>
-      <section class="dashboard-panel" aria-labelledby="registration-photo-title">
-        <h3 id="registration-photo-title">Passport photo</h3>
-        @if (photoUrl(); as url) {
-          <img [src]="url" width="96" height="120" alt="Your saved registration passport photo">
-        } @else if (row.photoUploaded) {
-          <p class="work-muted">Your passport photo is on file.</p>
-        }
-        @if (row.state !== 'REGISTERED' || !row.photoUploaded) {
-          <p class="work-muted">Use a recent, upright head-and-shoulders photo with a plain background. Choose a JPEG, PNG, HEIC, HEIF, WebP, AVIF, GIF, BMP or TIFF up to 12 MB. Keep your face centred for the passport crop.</p>
-          <div class="work-actions">
-            <input #passportPhoto type="file" id="passport-photo" aria-label="Passport photo file" accept="image/*,.heic,.heif,.avif,.webp,.tif,.tiff,.bmp,.gif" [disabled]="busy()">
-            <button class="work-button secondary" type="button" [disabled]="busy()" (click)="uploadPhoto(passportPhoto)">
-              {{ row.photoUploaded ? 'Replace photo' : 'Upload photo' }}
-            </button>
           </div>
+          @if (canClear && !charge.voidedAt && voiding() === charge.id) {
+            <form class="work-stack" (ngSubmit)="voidCharge(row, charge)">
+              <label class="work-field">Reason for voiding<input name="voidReason" required maxlength="180" [(ngModel)]="voidReason"></label>
+              <div class="work-actions">
+                <button class="work-button danger" type="submit" [disabled]="busy() || !voidReason.trim()">Confirm void</button>
+                <button class="work-button secondary" type="button" (click)="voiding.set(null)" [disabled]="busy()">Cancel</button>
+              </div>
+            </form>
+          }
+        } @empty { <p class="work-muted">No additional charges recorded.</p> }
+      </div>
+      @if (canClear) {
+        <form class="work-stack" (ngSubmit)="addCharge(row)">
+          <div class="work-fields">
+            <label>Charge type<select name="chargeKind" [(ngModel)]="chargeKind"><option value="FINE">Fine</option><option value="EXTENDED_FEES">Extended academic fee</option></select></label>
+            <label>Description<input required name="chargeDescription" maxlength="180" [(ngModel)]="chargeDescription"></label>
+            <label>Amount (TZS)<input required name="chargeAmount" type="number" min="0.01" step="0.01" [(ngModel)]="chargeAmount"></label>
+          </div>
+          <div><button class="work-button" [disabled]="busy() || !chargeDescription.trim() || !chargeAmount">Add charge</button></div>
+        </form>
+      }
+    </section>
+  } @else {
+    <div class="registration-journey">
+      <nav class="work-panel" aria-label="Registration steps">
+        <h2>Registration progress</h2>
+        <p>{{ completedSteps() }} of {{ steps.length }} complete</p>
+        <progress [value]="completedSteps()" [max]="steps.length" aria-label="Registration progress"></progress>
+        <ol>
+          @for (label of steps; track label; let index = $index) {
+            <li>
+              <button type="button" class="work-button secondary" [attr.aria-current]="step() === index ? 'step' : null"
+                [attr.aria-label]="progress()[index] ? label + ', complete' : null"
+                [disabled]="busy()" (click)="step.set(index)">
+                @if (progress()[index]) { <mat-icon aria-hidden="true">check_circle</mat-icon> }
+                @else { <span aria-hidden="true">{{ index + 1 }}</span> }
+                {{ label }}
+              </button>
+            </li>
+          }
+        </ol>
+      </nav>
+      <section class="work-panel work-stack">
+        <p class="work-muted">Step {{ step() + 1 }} of {{ steps.length }}</p>
+        <h2>{{ steps[step()] }}</h2>
+        @switch (step()) {
+          @case (0) {
+            <dl class="detail-grid">
+              <div><dt>Student</dt><dd>{{ row.name }}</dd></div>
+              <div><dt>Programme</dt><dd>{{ row.programme }}</dd></div>
+              <div><dt>Academic year</dt><dd>{{ row.startsOn | slice:0:4 }}/{{ row.expiresOn | slice:0:4 }}</dd></div>
+            </dl>
+          }
+          @case (1) {
+            @if (row.finance; as finance) {
+              <dl class="detail-grid">
+                @if (finance.registrationFee != null) {
+                  <div><dt>Registration fee</dt><dd>TZS {{ finance.registrationFee | number:'1.2-2' }}</dd></div>
+                  <div><dt>Tuition fee</dt><dd>TZS {{ finance.tuitionFee | number:'1.2-2' }}</dd></div>
+                } @else {
+                  <div><dt>Combined fees</dt><dd>TZS {{ finance.baseDue | number:'1.2-2' }}</dd></div>
+                }
+                <div><dt>Total fees and charges</dt><dd>TZS {{ finance.amountDue | number:'1.2-2' }}</dd></div>
+                <div><dt>Verified payments</dt><dd>TZS {{ finance.amountPaid | number:'1.2-2' }}</dd></div>
+                <div><dt>Outstanding balance</dt><dd>TZS {{ (finance.amountDue > finance.amountPaid ? finance.amountDue - finance.amountPaid : 0) | number:'1.2-2' }}</dd></div>
+                <div><dt>Payment status</dt><dd>{{ paymentStatus(row) }}</dd></div>
+              </dl>
+            } @else {
+              <p>The Finance Office has yet to set your fees and verify payment.</p>
+            }
+            <a routerLink="/dashboard/student/finance">View fees, payments and additional charges</a>
+          }
+          @case (2) {
+            <section class="dashboard-panel" aria-labelledby="registration-photo-title">
+              <h3 id="registration-photo-title">Passport photo</h3>
+              @if (photoUrl(); as url) {
+                <img [src]="url" width="96" height="120" alt="Your saved registration passport photo">
+              } @else if (row.photoUploaded) {
+                <p class="work-muted">Your passport photo is on file.</p>
+              }
+              @if (row.state !== 'REGISTERED' || !row.photoUploaded) {
+                <p class="work-muted">Use a recent, upright head-and-shoulders photo with a plain background. Choose a JPEG, PNG, HEIC, HEIF, WebP, AVIF, GIF, BMP or TIFF up to 12 MB. Keep your face centred for the passport crop.</p>
+                <div class="work-actions">
+                  <input #passportPhoto type="file" id="passport-photo" aria-label="Passport photo file" accept="image/*,.heic,.heif,.avif,.webp,.tif,.tiff,.bmp,.gif" [disabled]="busy()">
+                  <button class="work-button secondary" type="button" [disabled]="busy()" (click)="uploadPhoto(passportPhoto)">
+                    {{ row.photoUploaded ? 'Replace photo' : 'Upload photo' }}
+                  </button>
+                </div>
+              }
+            </section>
+          }
+          @case (3) {
+            @if (row.certificatesVerified) { <p>Your original certificates have been verified.</p> }
+            @else { <p>Present your original certificates to the Academic Office. Refresh this page after they verify them.</p> }
+          }
+          @case (4) {
+            @if (row.state === 'REGISTERED') {
+              <p>Annual registration is complete. Your permanent registration number is <strong>{{ row.registrationNumber }}</strong>.</p>
+              <div class="work-actions">
+                <a class="work-button" routerLink="/dashboard/student/academics">Open academic record</a>
+                <a class="work-button secondary" routerLink="/dashboard/student/short-courses">Register Free Course</a>
+              </div>
+            } @else {
+              @if (row.state !== 'READY' || !row.photoUploaded || !row.certificatesVerified) {
+                <p>Finance clearance, a passport photo and certificate verification are required before registration can be completed.</p>
+              }
+              <div><button class="work-button" type="button" (click)="complete()"
+                [disabled]="busy() || row.state !== 'READY' || !row.photoUploaded || !row.certificatesVerified">Complete registration</button></div>
+            }
+          }
         }
-      </section>
-      @if (!row.certificatesVerified) {
-        <p>Send or bring your original certificates to the Academic Office. Refresh this page after the office verifies them.</p>
-      }
-      @if (row.state === 'REGISTERED') {
         <div class="work-actions">
-          <a class="work-button" routerLink="/dashboard/student/academics">Open academic record</a>
-          <a class="work-button secondary" routerLink="/dashboard/student/short-courses">
-            <mat-icon aria-hidden="true">auto_stories</mat-icon> Register Free Course
-          </a>
+          @if (step() > 0) { <button class="work-button secondary" type="button" [disabled]="busy()" (click)="step.update(previousStep)">Back</button> }
+          @if (step() < steps.length - 1) { <button class="work-button" type="button" [disabled]="busy()" (click)="step.update(nextStep)">Next</button> }
         </div>
-      } @else if (row.state === 'READY') {
-        <button class="work-button" type="button" (click)="complete()" [disabled]="busy() || !row.photoUploaded || !row.certificatesVerified">Complete registration</button>
-      } @else {
-        <p class="work-muted">Contact the college finance office to review your fees or payment reference.</p>
-      }
-    }
-  </section>
+      </section>
+    </div>
+  }
 }
